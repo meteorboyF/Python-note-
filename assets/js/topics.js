@@ -87,6 +87,13 @@ window.PARTS = [
       { slug: "practice-data", title: "Practice · NumPy → Pandas → Matplotlib", desc: "16 mini data projects: compute with NumPy, tabulate with pandas, chart with Matplotlib.", isNew: true },
     ],
   },
+  {
+    id: "ai", title: "Part 8 · AI Search",
+    blurb: "Informed search for the AI course: heuristics, A*, and the Offline 01 assignment solved and visualised.",
+    topics: [
+      { slug: "astar", title: "A* Search", desc: "g, h, f; admissible and consistent heuristics; graph and grid visualisers; Offline 01 solved.", isNew: true },
+    ],
+  },
 ];
 window.ALL_TOPICS = window.PARTS.flatMap((p, pi) => p.topics.map(t => ({ ...t, part: p })));
 window.ALL_TOPICS.forEach((t, i) => (t.n = i + 1));

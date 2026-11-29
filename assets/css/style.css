@@ -673,3 +673,75 @@ table.sel td { width: auto; white-space: nowrap; }
 .test-figs img { max-width: 100%; background: #fff; border-radius: 8px; border: 1px solid var(--line); }
 .cx-in { padding: 8px 16px 0; font-size: .8rem; color: var(--ink-2); }
 .cx-in kbd { font: 600 12px var(--font-mono); background: var(--surface-2); border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; margin: 0 2px; }
+
+/* ---------- A* widgets ---------- */
+.widget { margin: 1.4em 0; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.asv-top { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(220px, 1fr); gap: 14px; padding: 14px; border-bottom: 1px solid var(--line); background: var(--bg-2); }
+.asv-in label, .asv-opts label { display: block; font: 700 .78rem var(--font-body); color: var(--ink-2); margin-bottom: 4px; }
+.asv-in textarea { width: 100%; box-sizing: border-box; font: 12.5px/1.45 var(--font-mono); background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; resize: vertical; }
+.asv-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.asv-chips .chip, .asv-btns button, .asg-bar button { border: 1.5px solid var(--line-strong); background: var(--bg); color: var(--ink); border-radius: 99px; padding: 4px 11px; font: 700 .76rem var(--font-body); cursor: pointer; }
+.asv-btns button, .asg-bar button { border-radius: 9px; padding: 6px 12px; font-size: .84rem; }
+.asv-chips .chip:hover, .asv-btns button:hover, .asg-bar button:hover { border-color: var(--red); color: var(--red); }
+.asv-btns button.primary, .asg-bar button.primary { background: var(--red); border-color: var(--red); color: #fff; }
+.asv-opts { display: grid; gap: 9px; align-content: start; }
+.asv-opts select, .asg-bar select { width: 100%; font: 600 .82rem var(--font-body); background: var(--bg); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 8px; padding: 5px; }
+.asv-opts label.chk, .asg-bar label.chk { display: flex; gap: 6px; align-items: center; font-weight: 600; }
+.asv-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.asv-opts input[type=range], .asg-bar input[type=range] { width: 100%; accent-color: var(--red); }
+.asv-count { font: 600 .8rem var(--font-mono); }
+.asv-err { padding: 8px 14px; background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); font-weight: 700; font-size: .85rem; }
+.asv-main { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.asv-left { border-right: 1px solid var(--line); padding: 8px; }
+.asv-svg { width: 100%; height: auto; display: block; }
+.asv-svg .edge { fill: none; stroke: var(--ink-3); stroke-width: 1.6; }
+.asv-svg .edge.cur { stroke: var(--red); stroke-width: 2.6; }
+.asv-svg .edge.path { stroke: #3f9d5a; stroke-width: 4; }
+.asv-svg .ah { fill: var(--ink-3); } .asv-svg .ah-path { fill: #3f9d5a; }
+.asv-svg .elab { font: 700 12px var(--font-mono); fill: var(--gold); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+.asv-svg .node circle { fill: var(--surface-2); stroke: var(--ink-3); stroke-width: 2; transition: fill .25s, stroke .25s; }
+.asv-svg .node.open circle { stroke: var(--gold); stroke-width: 3.5; fill: var(--gold-soft); }
+.asv-svg .node.done circle { fill: color-mix(in srgb, var(--ink-3) 35%, var(--surface)); }
+.asv-svg .node.cur circle { fill: var(--red); stroke: var(--red); }
+.asv-svg .node.path circle { fill: #3f9d5a; stroke: #2c7442; }
+.asv-svg .node.start circle, .asv-svg .node.goal circle { stroke-dasharray: 4 2; }
+.asv-svg .nlab { font: 800 14px var(--font-mono); text-anchor: middle; fill: var(--ink); }
+.asv-svg .node.cur .nlab, .asv-svg .node.path .nlab { fill: #fff; }
+.asv-svg .hlab { font: 600 10px var(--font-mono); text-anchor: middle; fill: var(--ink-3); }
+.asv-legend, .asg-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: .74rem; color: var(--ink-3); padding: 4px 6px; }
+.lg { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; border: 2px solid var(--ink-3); }
+.lg.cur { background: var(--red); border-color: var(--red); } .lg.open { background: var(--gold-soft); border-color: var(--gold); }
+.lg.done { background: color-mix(in srgb, var(--ink-3) 35%, var(--surface)); } .lg.path { background: #3f9d5a; border-color: #2c7442; }
+.lg.wall { background: var(--ink); border-color: var(--ink); border-radius: 2px; }
+.asv-right { padding: 12px 14px; font-size: .88rem; }
+.asv-narr { background: var(--gold-soft); border-left: 4px solid var(--gold); border-radius: 0 9px 9px 0; padding: 8px 12px; min-height: 70px; }
+.asv-narr p { margin: 0 0 6px; } .asv-narr ul { margin: 0; padding-left: 1.2em; }
+.asv-narr .good { color: #3f9d5a; } .asv-narr .bad, .asg-stats .bad { color: var(--red); }
+.asv-narr .quizp { font-size: .95rem; }
+.asv-q h5 { margin: 12px 0 6px; font: 700 .8rem var(--font-body); }
+table.asv-tab { width: auto; border-collapse: collapse; font: 12.5px var(--font-mono); }
+table.asv-tab th, table.asv-tab td { padding: 4px 10px; border-bottom: 1px solid var(--line); }
+table.asv-tab tr.next td { background: color-mix(in srgb, var(--red) 16%, transparent); font-weight: 700; }
+table.asv-tab tr.pick { cursor: pointer; } table.asv-tab tr.pick:hover td { background: var(--gold-soft); }
+table.asv-tab tr.bad td { color: var(--red); font-weight: 700; }
+.asv-check { border-top: 1px solid var(--line); padding: 10px 14px; }
+.asv-check summary { cursor: pointer; font-weight: 700; font-size: .88rem; }
+.asv-checkbody { font-size: .86rem; overflow-x: auto; } .asv-verdict { font-weight: 700; }
+@media (max-width: 820px) { .asv-top, .asv-main { grid-template-columns: 1fr; } .asv-left { border-right: 0; border-bottom: 1px solid var(--line); } }
+.asg-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg-2); font-size: .8rem; font-weight: 700; color: var(--ink-2); }
+.asg-bar label { display: grid; gap: 3px; } .asg-bar select { width: auto; }
+.asg-grid { display: grid; gap: 1px; padding: 10px; user-select: none; touch-action: none; }
+.asg-grid .cell { aspect-ratio: 1; background: var(--surface-2); border-radius: 3px; font: 800 11px var(--font-mono); display: grid; place-items: center; color: #fff; cursor: crosshair; transition: background .12s; }
+.asg-grid .cell.wall { background: var(--ink); }
+.asg-grid .cell.open { background: var(--gold); }
+.asg-grid .cell.done { background: color-mix(in srgb, var(--gold) 30%, var(--surface-2)); }
+.asg-grid .cell.cur { background: var(--red); }
+.asg-grid .cell.path { background: #3f9d5a; }
+.asg-grid .cell.s { background: #2f6db5; } .asg-grid .cell.g { background: var(--red-2); }
+.asg-info { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 14px 4px; font-size: .84rem; }
+.asg-compare { padding: 0 14px 12px; font-size: .84rem; overflow-x: auto; }
+.asg-grid .cell.wall { background: repeating-linear-gradient(45deg, var(--ink-3) 0 3px, var(--line-strong) 3px 6px); }
+.asg-grid .cell.done { background: color-mix(in srgb, var(--gold) 45%, var(--surface-2)); }
+.lg.wall { background: repeating-linear-gradient(45deg, var(--ink-3) 0 2px, var(--line-strong) 2px 4px); border-color: var(--ink-3); }
+.asv-main { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.asv-svg .nlab { font-size: 16px; } .asv-svg .hlab { font-size: 11.5px; } .asv-svg .elab { font-size: 14px; }

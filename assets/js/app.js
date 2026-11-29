@@ -127,6 +127,7 @@
     updateSolvedCount(slug);
     wireGlossary(body);
     mountCards(slug, body);
+    $$(".widget", body).forEach(w => { const fn = (window.Widgets || {})[w.dataset.kind]; if (fn) fn(w, decodeURIComponent(w.dataset.body || "")); });
     visited.add(slug); store.set("pn-visited", [...visited]);
     renderSidebar(slug);
     if (anchor) { const el = document.getElementById(anchor); if (el) { el.scrollIntoView(); if (el.tagName === "DETAILS") el.open = true; el.closest("details") && (el.closest("details").open = true); return; } }
@@ -134,7 +135,7 @@
     tocSpy();
   }
   // ---------- code cards: Output · Breakdown · Visualise (precomputed traces) ----------
-  const TRACE_V = "9";
+  const TRACE_V = "10";
   const traceCache = new Map();
   const loadTraces = slug => {
     if (!traceCache.has(slug)) traceCache.set(slug, fetch(`traces/${slug}.json?v=${TRACE_V}`).then(r => (r.ok ? r.json() : {})).catch(() => ({})));

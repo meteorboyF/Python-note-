@@ -116,6 +116,14 @@
         out.push({ type: "problem", level: (lvl || "basic").toLowerCase(), title: title || "Problem", tags: tags ? tags.split(",").map(s => s.trim()).filter(Boolean) : [], sections });
         continue;
       }
+      if (m && m[1] === "widget") {                 // :::widget kind  ...body...  :::
+        flush();
+        const body = []; i++;
+        while (i < lines.length && !/^:::\s*$/.test(lines[i])) body.push(lines[i++]);
+        i++;
+        out.push({ type: "widget", kind: m[2].trim(), text: body.join("\n") });
+        continue;
+      }
       if (m && (CALLOUTS[m[1]] || m[1] === "quiz")) {
         flush();
         const body = []; let inner = null; i++;
@@ -203,6 +211,7 @@
     return blocks.map(b => {
       if (b.type === "md") return md(b.text);
       if (b.type === "quiz") return renderQuiz(b);
+      if (b.type === "widget") return `<div class="widget" data-kind="${esc(b.kind)}" data-body="${esc(encodeURIComponent(b.text))}"></div>`;
       if (b.type === "callout") {
         return `<div class="callout ${b.kind}"><div class="ct"><span class="ic">${CALLOUTS[b.kind]}</span>${b.title ? marked.parseInline(b.title) : ""}</div>${md(b.text)}</div>`;
       }
