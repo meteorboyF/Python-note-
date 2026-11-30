@@ -34,7 +34,7 @@
 
   // --------------------------------------------------------- the search
   // Produces one event per expansion so the UI can replay it step by step.
-  function search(G, mode) {
+  function search(G, mode, useBest = true) {
     const [gx, gy] = G.coords[G.goal];
     const euclid = n => Math.hypot(G.coords[n][0] - gx, G.coords[n][1] - gy);
     const h = mode === "ucs" ? () => 0 : euclid;
@@ -57,15 +57,15 @@
         events.push(ev);
         return { events, states, result: cur, h };
       }
-      if (cur.g > (bestG[cur.nid] ?? Infinity)) {
+      if (useBest && cur.g > (bestG[cur.nid] ?? Infinity)) {
         ev.stale = true; ev.frontier = frontier.slice(); ev.expanded = expanded.slice(); ev.bestG = { ...bestG };
         events.push(ev); continue;
       }
       expanded.push(cur.nid);
       for (const [m, c] of G.adj[cur.nid]) {
         const g = cur.g + c;
-        if (g < (bestG[m] ?? Infinity)) {
-          bestG[m] = g;
+        if (!useBest || g < (bestG[m] ?? Infinity)) {
+          if (g < (bestG[m] ?? Infinity)) bestG[m] = g;
           const s = mk(m, cur, g);
           frontier.push(s); ev.pushes.push(s);
         } else ev.skipped.push({ nid: m, g, old: bestG[m], c });
@@ -73,7 +73,7 @@
       ev.frontier = frontier.slice(); ev.expanded = expanded.slice(); ev.bestG = { ...bestG };
       events.push(ev);
     }
-    events.push({ kind: "fail", frontier: [], expanded: expanded.slice(), bestG: { ...bestG } });
+    events.push({ kind: "fail", loop: frontier.length > 0, frontier: frontier.slice(), expanded: expanded.slice(), bestG: { ...bestG } });
     return { events, states, result: null, h };
   }
   const pathOf = s => { const p = []; while (s) { p.push(s.nid); s = s.parent; } return p.reverse(); };
@@ -145,6 +145,7 @@
             <select data-o="mode"><option value="astar">A*  f = g + h</option><option value="ucs">Uniform cost  f = g (h = 0)</option><option value="greedy">Greedy best-first  f = h</option></select></label>
           <label>Drawing
             <select data-o="lay"><option value="auto">auto (best looking)</option><option value="coords">use x, y coordinates</option><option value="layers">layers from the start</option></select></label>
+          <label class="chk"><input type="checkbox" data-o="best"> skip worse duplicates (best_g); off = exactly the assignment's pseudocode</label>
           <label class="chk"><input type="checkbox" data-o="quiz"> 🎯 Predict the next pop</label>
           <div class="asv-btns"><button class="primary" data-a="run">▶ Run</button><button data-a="back">◀</button><button data-a="step">Step ▶</button><button data-a="reset">⟲ Reset</button></div>
           <label>Speed <input type="range" min="150" max="1600" value="800" data-o="speed"></label>
@@ -169,7 +170,7 @@
       const err = host.querySelector(".asv-err");
       try { G = parseGraph(ta.value); err.hidden = true; }
       catch (e) { err.hidden = false; err.textContent = "⚠️ " + e.message; G = null; run = null; host.querySelector(".asv-svg").innerHTML = ""; host.querySelector(".asv-narr").innerHTML = ""; host.querySelector(".asv-q").innerHTML = ""; return; }
-      run = search(G, opt("mode").value); i = 0; waiting = null;
+      run = search(G, opt("mode").value, opt("best").checked); i = 0; waiting = null;
       renderCheck(); draw();
     }
     function renderCheck() {
@@ -242,7 +243,9 @@
       const fName = mode === "greedy" ? "f = h" : mode === "ucs" ? "f = g" : "f = g + h";
       let t = "";
       if (ev.kind === "init") t = `<p><b>Start.</b> Put the start state <code>${esc(G.start)}</code> in the priority queue with g = 0, h = ${fmt(run.h(G.start))}, so ${fName} = ${fmt(run.events[0].frontier[0].f)}.</p><p class="muted">Press <b>Step ▶</b>: each step takes out (pops) the state with the <b>smallest f</b> and expands it.</p>`;
-      else if (ev.kind === "fail") t = `<p class="bad"><b>The queue is empty and the goal was never popped:</b> there is no path from ${esc(G.start)} to ${esc(G.goal)}.</p>`;
+      else if (ev.kind === "fail") t = ev.loop
+        ? `<p class="bad"><b>Stopped after 400 expansions.</b> The goal is unreachable, and without the best_g check the search keeps going round the cycle forever, pushing ever more expensive copies. Tick "skip worse duplicates" to see it terminate.</p>`
+        : `<p class="bad"><b>The queue is empty and the goal was never popped:</b> there is no path from ${esc(G.start)} to ${esc(G.goal)}.</p>`;
       else {
         const c = ev.cur;
         t += `<p><b>Pop ${esc(c.nid)}</b> via <code>${pathOf(c).join(" → ")}</code>: it has the smallest f in the queue (g = ${fmt(c.g)}, h = ${fmt(c.h)}, f = ${fmt(c.f)}).</p>`;
@@ -298,7 +301,7 @@
       host.querySelector('[data-a="run"]').textContent = "⏸ Pause";
       timer = setInterval(() => step(1), +opt("speed").value);
     };
-    opt("mode").onchange = build; opt("lay").onchange = () => draw();
+    opt("mode").onchange = build; opt("best").onchange = build; opt("lay").onchange = () => draw();
     ta.addEventListener("input", () => { clearTimeout(ta._t); ta._t = setTimeout(build, 400); });
     host.querySelectorAll("[data-sample]").forEach(b => (b.onclick = () => { ta.value = SAMPLES[b.dataset.sample]; build(); }));
     build();

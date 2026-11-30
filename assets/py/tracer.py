@@ -139,6 +139,9 @@ class Tracer:
                 if dt is not None and not mod.startswith("pandas.core.frame"):
                     head += f" dtype={dt}"
                 return {"t": "repr", "c": head, "s": _short(repr(v), 1800)}
+            if mod == "queue" and isinstance(getattr(v, "queue", None), (list, __import__("collections").deque)):
+                items = list(v.queue)        # PriorityQueue / Queue: show what is inside (heap order)
+                return {"t": "list", "c": f"{c} ({len(items)} inside, heap order)", "v": [self.enc(x, heap) for x in items[:MAX_ITEMS]], "more": max(0, len(items) - MAX_ITEMS)}
             if isinstance(v, tuple) and hasattr(t, "_fields"):
                 return {"t": "obj", "c": c, "v": [[f, self.enc(getattr(v, f), heap)] for f in t._fields]}
             if isinstance(v, (list, tuple)) or c == "deque":
@@ -244,6 +247,10 @@ class Tracer:
     def global_trace(self, frame, event, arg):
         if frame.f_code.co_filename != FILENAME:
             return None
+        if frame.f_code.co_name != "<module>":
+            caller = frame.f_back
+            if caller is not None and caller.f_code.co_filename != FILENAME:
+                return None          # called by library code (e.g. heapq comparing States with __lt__): hide the noise
         if event == "call" and frame.f_code.co_name != "<module>":
             self.record(frame, "call", arg)
         return self.local_trace
@@ -318,7 +325,9 @@ KNOWN = {
     "replace": "returns a copy with replacements", "upper": "UPPERCASE copy", "lower": "lowercase copy", "title": "Title Case copy",
     "startswith": "does it start with…?", "endswith": "does it end with…?", "find": "index of a substring, or −1",
     "isdigit": "all characters are digits?", "isalpha": "all letters?", "zfill": "pads with zeros on the left", "center": "centres in a width",
-    "get": "dict lookup with a default instead of KeyError", "items": "the (key, value) pairs view", "keys": "the keys view", "values": "the values view",
+    "get": "dict.get(key, default): lookup without KeyError · queue.get(): REMOVE and return the next item (the smallest one in a PriorityQueue)",
+    "put": "queue.put(item): add an item (a PriorityQueue keeps the smallest at the front)",
+    "empty": "queue.empty(): True when nothing is left in the queue", "items": "the (key, value) pairs view", "keys": "the keys view", "values": "the values view",
     "setdefault": "get the key, inserting a default if missing", "update": "merges another mapping/iterable in place", "add": "adds an element to the set",
     "discard": "removes if present (no error)", "union": "all elements of both", "intersection": "common elements", "difference": "elements only in the first",
     "most_common": "the n most frequent (item, count) pairs", "appendleft": "adds to the left end in O(1)", "popleft": "removes from the left end in O(1)",
@@ -586,6 +595,12 @@ def _brief(v):
             return ["r", f"<function {getattr(v, '__qualname__', '?')}>", "function"]
         if isinstance(v, types.GeneratorType):
             return ["r", "<generator object>", "generator"]
+        if mod == "__main__" and t.__repr__ is object.__repr__ and hasattr(v, "__dict__"):
+            parts = []
+            for k, x in list(vars(v).items())[:6]:       # State(nid='C', parent=State, g=2, f=4.0)
+                tx = type(x)
+                parts.append(f"{k}={_clip(repr(x), 14) if x is None or tx in (int, float, str, bool) else tx.__name__}")
+            return ["r", _clip(f"{t.__name__}(" + ", ".join(parts) + ")", 90), t.__name__]
         return ["r", _clip(repr(v), 90), t.__name__]
     except Exception:
         return ["r", f"<{t.__name__}>", t.__name__]

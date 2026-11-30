@@ -133,8 +133,8 @@ Sample 1's coordinates put **A at (6, 0)**, as far from G(0, 0) as S. So h(A) = 
 |---|---|---|---|
 | 0 | – | S (0, 6, 6) | S:6 |
 | 1 | S, f = 6 | A (1, 6, **7**), C (2, 2, **4**), D (4, 1, **5**) | C:4, D:5, A:7 |
-| 2 | C, f = 4 | G (2+4 = 6, 0, **6**) · C→S skipped (S already has g = 0) | D:5, G:6, A:7 |
-| 3 | D, f = 5 | D→G would be g = 8 > 6 → skipped | G:6, A:7 |
+| 2 | C, f = 4 | S (2+2 = 4, 6, **10**), G (2+4 = 6, 0, **6**) | D:5, G:6, A:7, S:10 |
+| 3 | D, f = 5 | G (4+4 = 8, 0, **8**) | G:6, A:7, G:8, S:10 |
 | 4 | G, f = **6** | goal ✓ | – |
 
 A* answers **S – C – G, cost 6**: exactly the expected output. But **S – A – B – G costs 1 + 2 + 1 = 4**! A (f = 7) was waiting in the queue, and its f was inflated by the lying heuristic, so the goal (f = 6) came out first. Load Sample 1 in the visualiser above and open **🔬 Check the heuristic** to see the overestimate flagged in red.
@@ -293,23 +293,296 @@ print("path length:", best_g[goal])
 | **Jump Point Search** | skips symmetric paths on uniform grids | game pathfinding |
 | **D\* Lite / LPA\*** | repairs the old search when the map changes | robots discovering obstacles |
 
-## 11. The assignment: Offline 01, solved and explained
+## 11. The assignment: Offline 01, explained block by block
 
-**Task:** read a **directed** graph with node coordinates from `input.txt`, run A* with **h = Euclidean distance to the goal**, and print the path and its cost. The input format is V, then V lines `id x y`, then E, then E lines `from to cost`, then the start and the goal.
+**Task:** read a **directed** graph with node coordinates from `input.txt`, run A* with **h = Euclidean distance to the goal**, and print the path and its cost. The input is V, then V lines `id x y`, then E, then E lines `from to cost`, then the start and the goal.
 
-The complete solution (the notebook to submit, a plain `astar.py`, test inputs and a README with viva answers) is in the folder **`A* search/Solution/`**. Here it is on one page. The first two lines create `input.txt`, so you can step through exactly what your notebook does:
+Your notebook `A* search/Solution/Astar_solution.ipynb` has **five code cells**. Each one is explained below with:
+- **a runnable example**: open **👣 Step by step** on it and watch every variable change
+- **a line-by-line table**: what each line does and why
+- **viva questions** you could be asked about that block, with answers
+
+The code is **identical** to your notebook. Only the small *setup* lines at the top of some examples are extra: they recreate what the earlier cells produced, so each example runs on its own.
+
+### Block 1 · Input: reading `input.txt`
 
 ```python
 SAMPLE = "6\nS 6 0\nA 6 0\nB 1 0\nC 2 0\nD 1 0\nG 0 0\n9\nS A 1\nS C 2\nS D 4\nA B 2\nB A 2\nB G 1\nC S 2\nC G 4\nD G 4\nS\nG\n"
-open("input.txt", "w").write(SAMPLE)          # (only for this page: your input.txt already exists)
+open('input.txt', 'w').write(SAMPLE)          # setup only: on your computer input.txt already exists
+
+coords = {}
+adjlist = {}
+with open('input.txt', 'r') as f:
+    V = int(f.readline())
+    for i in range(V):
+        strs = f.readline().split()
+        nid, x, y = strs[0], int(strs[1]), int(strs[2])
+        coords[nid] = (x, y)
+        adjlist[nid] = []
+
+    E = int(f.readline())
+    for i in range(E):
+        strs = f.readline().split()
+        n1, n2, c = strs[0], strs[1], int(strs[2])
+        adjlist[n1].append((n2, c))
+
+    startnid = f.readline().strip()
+    goalnid = f.readline().strip()
+
+print(coords)
+print(adjlist)
+print(repr(startnid), repr(goalnid))
+```
+
+| Line | What it does |
+|---|---|
+| `coords = {}` | An empty **dictionary**: node id → `(x, y)`. A dict gives O(1) lookup by name: `coords['S']` → `(6, 0)`. |
+| `adjlist = {}` | Node id → list of `(neighbour, cost)` pairs: the **adjacency list** representation of the graph. |
+| `with open('input.txt', 'r') as f:` | Opens the file **for reading**. `with` closes it automatically when the block ends, even after an error. `f` is a file object. |
+| `V = int(f.readline())` | `readline()` reads the **next line** as text (`"6\n"`). `int()` ignores the newline and gives `6`. |
+| `for i in range(V):` | Repeats once per node line (V times). `i` itself isn't used. |
+| `strs = f.readline().split()` | `"S 6 0\n"` → `['S', '6', '0']`. `split()` with no argument splits on whitespace and drops the `\n`. |
+| `nid, x, y = strs[0], int(strs[1]), int(strs[2])` | **Tuple unpacking**: the name stays a string, and the coordinates become integers. |
+| `coords[nid] = (x, y)` | Stores the position as a **tuple** (a fixed pair). |
+| `adjlist[nid] = []` | Gives **every** node an empty list, including nodes with no outgoing edges like G. Without it, `adjlist['G']` would raise `KeyError` later. |
+| `E = int(f.readline())` | The number of edges. |
+| `n1, n2, c = strs[0], strs[1], int(strs[2])` | From node, to node, and the cost as an integer. |
+| `adjlist[n1].append((n2, c))` | Adds the edge **only to n1's list**: the graph is **directed**. `S A 1` means you can go S → A, not A → S. |
+| `startnid = f.readline().strip()` | Reads `"S\n"`, and `.strip()` removes the newline. Without it, `"G\n" == "G"` is False and the goal is never recognised. |
+
+:::note Viva questions on the input
+- **Why a dictionary and not a list?** Nodes are named by letters. A dict maps a name to its data directly in O(1).
+- **What is `adjlist['S']` for sample 1?** `[('A', 1), ('C', 2), ('D', 4)]`, each pair being a neighbour and the edge cost.
+- **Why `adjlist[nid] = []` in the first loop?** So every node has a key, even one with no outgoing edges (G). Otherwise A* would crash with `KeyError` when it reaches that node.
+- **Why `.strip()` on the start and goal?** `readline()` keeps the `\n`. The goal test compares strings, and `"G\n"` isn't `"G"`.
+- **How would you handle an undirected graph?** Also add the reverse edge: `adjlist[n2].append((n1, c))`.
+- **What if the costs were decimals?** Use `float(strs[2])` instead of `int`.
+:::
+
+### Block 2 · Heuristic: Euclidean distance to the goal
+
+```python
+import math
+coords = {'S': (6, 0), 'A': (6, 0), 'B': (1, 0), 'C': (2, 0), 'D': (1, 0), 'G': (0, 0)}   # setup (from block 1)
+goalnid = 'G'
+
+def heuristic(nid):
+    x1, y1 = coords[nid]
+    x2, y2 = coords[goalnid]
+    return math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2)
+
+for node in coords:
+    print(node, heuristic(node))
+print(heuristic('A'), "but the real cheapest cost from A to G is A→B→G = 3")
+```
+
+| Line | What it does |
+|---|---|
+| `def heuristic(nid):` | Takes a node **id** and returns the estimated cost from that node to the goal. The assignment requires a function with this name. |
+| `x1, y1 = coords[nid]` | Looks up the node's position and unpacks the tuple into two numbers. |
+| `x2, y2 = coords[goalnid]` | The **goal's** position. `goalnid` is a global variable, and *reading* a global inside a function needs no `global` keyword. |
+| `return math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2)` | The **Euclidean (straight-line) distance** √((x₁−x₂)² + (y₁−y₂)²). `**` is power. |
+
+:::note Viva questions on the heuristic
+- **Distance to what?** To the **goal**, never to the start. h estimates the *remaining* cost.
+- **What is h(goal)?** 0. The distance from G to itself is 0, so for the goal f = g, the real cost.
+- **Is it admissible?** Only if no path is shorter than the straight line, which holds when edge costs are real distances. In sample 1, h(A) = 6 but A → B → G costs 3, so it **overestimates** (not admissible). That's why the answer is cost 6 and not 4.
+- **Why is it cheap enough?** It's O(1): a few multiplications and a square root.
+- **Other ways to write it?** `math.dist(coords[nid], coords[goalnid])` or `math.hypot(x1 - x2, y1 - y2)`.
+:::
+
+### Block 3 · The State class
+
+```python
+from queue import PriorityQueue
+
+class State:
+    def __init__(self, nid, parent, g, f):
+        self.nid = nid
+        self.parent = parent
+        self.g = g
+        self.f = f
+
+    def __lt__(self, other):
+        if self.f != other.f:
+            return self.f < other.f
+        return self.g > other.g
+
+    def __eq__(self, other):
+        return self.nid == other.nid and self.g == other.g
+
+    def __str__(self):
+        return f"{self.nid} (g={self.g}, f={self.f:.3f})"
+
+start = State('S', None, 0, 6.0)          # demo: the start state, then two children
+a = State('A', start, 1, 7.0)
+c = State('C', start, 2, 4.0)
+print(c < a)                              # calls c.__lt__(a)
+print(c)                                  # calls c.__str__()
+q = PriorityQueue()
+q.put(a)
+q.put(c)
+print(q.get())                            # C comes out first: smaller f
+print(c.parent)                           # C remembers it came from S
+```
+
+| Line | What it does |
+|---|---|
+| `class State:` | A blueprint for "a node **reached by one particular path**". |
+| `def __init__(self, nid, parent, g, f):` | The **constructor**, run by `State('S', None, 0, 6.0)`. `self` is the new object being built. |
+| `self.nid = nid` | Which graph node this is. |
+| `self.parent = parent` | The **State** we came from (`None` for the start). Following these links backwards rebuilds the whole path. |
+| `self.g = g` | The actual cost from the start to here along this path. |
+| `self.f = f` | g + h: the estimated total cost through this state. **The queue sorts by this.** |
+| `def __lt__(self, other):` | Defines `<` between two states. `PriorityQueue` uses it to decide which state is smallest. |
+| `if self.f != other.f: return self.f < other.f` | Smaller f means higher priority. |
+| `return self.g > other.g` | **Tie-break**: equal f, so prefer the larger g (it's deeper, closer to the goal). |
+| `def __eq__` | Defines `==`: same node and same g. The template asks for it. The queue itself doesn't need it. |
+| `def __str__` | What `print(state)` shows. `:.3f` = 3 decimal places. |
+
+:::note Viva questions on the State class
+- **Why store the parent *State* and not just the parent's name?** The same node can be reached by different paths (sample 1 has two different G states and two S states). Each State is one path, and its parent chain rebuilds exactly that path.
+- **What happens without `__lt__`?** `PriorityQueue` can't compare two objects and raises `TypeError: '<' not supported between instances of 'State' and 'State'`.
+- **Why the tie-break on g?** When two states have equal f, the one with more cost already paid has less estimated cost left, so it's usually closer to the goal. Any consistent rule works. This one is common.
+- **What is `self`?** The object the method is called on: in `c < a`, `self` is `c` and `other` is `a`.
+- **Why are there "different State objects with the same node id"?** That's what the assignment's note means. A node reached twice gets two states with different g and parent.
+:::
+
+### Block 4 · A* search
+
+```python
+import math
+from queue import PriorityQueue
+coords = {'S': (6, 0), 'A': (6, 0), 'B': (1, 0), 'C': (2, 0), 'D': (1, 0), 'G': (0, 0)}   # setup (blocks 1-3)
+adjlist = {'S': [('A', 1), ('C', 2), ('D', 4)], 'A': [('B', 2)], 'B': [('A', 2), ('G', 1)],
+           'C': [('S', 2), ('G', 4)], 'D': [('G', 4)], 'G': []}
+goalnid = 'G'
+def heuristic(nid):
+    return math.dist(coords[nid], coords[goalnid])
+class State:
+    def __init__(self, nid, parent, g, f):
+        self.nid, self.parent, self.g, self.f = nid, parent, g, f
+    def __lt__(self, other):
+        return (self.f, -self.g) < (other.f, -other.g)
+
+def astar(startnid, goalnid):
+    minQ = PriorityQueue()
+    g = 0
+    h = heuristic(startnid)
+    f = g + h
+    minQ.put(State(startnid, None, g, f))
+
+    while not minQ.empty():
+        currstate = minQ.get()
+        if currstate.nid == goalnid:
+            return currstate
+        for m, cost in adjlist[currstate.nid]:
+            g = currstate.g + cost
+            h = heuristic(m)
+            f = g + h
+            minQ.put(State(m, currstate, g, f))
+    return None
+
+goal_state = astar('S', 'G')
+print(goal_state.nid, goal_state.g)
+```
+
+Step through it and keep an eye on **`minQ`** in the memory panel: it lists every state inside the queue, each with its `nid`, `g`, `f` and an arrow to its `parent`.
+
+| Line | What it does |
+|---|---|
+| `def astar(startnid, goalnid):` | Runs the search and **returns the goal state** (which carries the path and the cost), or `None`. |
+| `minQ = PriorityQueue()` | An empty **min priority queue**. `get()` always removes the **smallest** item (by `__lt__`, so the smallest f). |
+| `g = 0` | The start costs nothing to reach. |
+| `h = heuristic(startnid)` | Estimated distance from the start to the goal. |
+| `f = g + h` | The start's priority. |
+| `minQ.put(State(startnid, None, g, f))` | The first entry. `parent=None` marks the beginning of every path. |
+| `while not minQ.empty():` | Keep going while there are unexplored states. |
+| `currstate = minQ.get()` | **Extract-min**: take out the state with the smallest f. This is the "best-looking" option right now. |
+| `if currstate.nid == goalnid:` | **Goal test when popped.** If the goal has the smallest f, no cheaper option is left in the queue (with an admissible h). |
+| `return currstate` | Stop the search. The returned state knows its g (the total cost) and its parent chain (the path). |
+| `for m, cost in adjlist[currstate.nid]:` | **Expand**: visit every outgoing edge. Each item is a `(neighbour, cost)` tuple, unpacked into `m` and `cost`. |
+| `g = currstate.g + cost` | Cost to reach m **through this path** = the cost so far + this edge. |
+| `h = heuristic(m)` | m's estimated remaining cost. |
+| `f = g + h` | m's priority. |
+| `minQ.put(State(m, currstate, g, f))` | Push a new state for m, remembering `currstate` as its parent. |
+| `return None` | The queue ran empty and the goal was never popped: **no path**. |
+
+**What happens on sample 1** (the same pops you'll see in the step-through):
+
+| step | `currstate = minQ.get()` | is it G? | pushed: node (g, h, f) | `minQ` after the step (sorted by f) |
+|---|---|---|---|---|
+| 0 | – | – | S (0, 6, **6**) | S:6 |
+| 1 | S (f = 6) | no | A (1, 6, **7**), C (2, 2, **4**), D (4, 1, **5**) | C:4, D:5, A:7 |
+| 2 | C (f = 4) | no | S (2+2 = 4, 6, **10**), G (2+4 = 6, 0, **6**) | D:5, G:6, A:7, S:10 |
+| 3 | D (f = 5) | no | G (4+4 = 8, 0, **8**) | G:6, A:7, G:8, S:10 |
+| 4 | G (f = 6) | ✅ yes | – | return G (g = 6) |
+
+:::note Viva questions on the search loop
+- **Why test for the goal when popping and not when pushing?** At step 2, G is pushed with g = 6, but a cheaper G could still come from another state in the queue. Only when G has the smallest f of everything left is its cost final (with an admissible h).
+- **Why is S pushed again at step 2?** The edge C → S exists, and the pseudocode pushes **every** neighbour (there's no visited check). That copy has f = 10, so it waits at the back and never gets popped.
+- **Can it loop forever?** Only if the goal is unreachable and the graph has a cycle: then it keeps pushing more expensive copies around the cycle. Keeping the cheapest g per node (`best_g`) prevents that. Toggle "skip worse duplicates" in the visualiser below to compare.
+- **What does `minQ.get()` cost?** O(log n): it's a binary heap underneath.
+- **Why return the state, not the path?** The state holds everything: `g` is the cost, and the parent chain is the path. The output cell turns it into text.
+- **What if two states have the same f?** `__lt__` picks the larger g first.
+- **What changes for UCS or Greedy?** UCS: `f = g` (h = 0). Greedy: `f = h`. Everything else stays the same.
+:::
+
+### Block 5 · Output: rebuild the path and print it
+
+```python
+class State:                                    # setup: the goal state chain A* returned for sample 1
+    def __init__(self, nid, parent, g, f):
+        self.nid, self.parent, self.g, self.f = nid, parent, g, f
+s = State('S', None, 0, 6.0)
+c = State('C', s, 2, 4.0)
+goal_state = State('G', c, 6, 6.0)
+
+if goal_state is None:
+    print("No path found")
+else:
+    path = []
+    state = goal_state
+    while state is not None:
+        path.append(state.nid)
+        state = state.parent
+    path.reverse()
+    print("Solution path", " – ".join(path))
+    print("Solution cost", goal_state.g)
+```
+
+| Line | What it does |
+|---|---|
+| `if goal_state is None:` | A* returned `None` (no path). Use `is` to compare with `None`. |
+| `path = []` | We'll collect the node names here. |
+| `state = goal_state` | Start at the goal… |
+| `while state is not None:` | …and walk backwards until we pass the start (whose parent is `None`). |
+| `path.append(state.nid)` | Record this node: G, then C, then S. |
+| `state = state.parent` | Step back one edge along the path. |
+| `path.reverse()` | We collected goal → start, so reverse it to start → goal: `['S', 'C', 'G']`. |
+| `" – ".join(path)` | Glue the names with " – " between them: `S – C – G`. |
+| `print("Solution cost", goal_state.g)` | The goal state's g **is** the total path cost: 0 + 2 + 4 = 6. |
+
+:::note Viva questions on the output
+- **Why reverse?** Each state only knows its parent, so we can only walk backwards (goal → start).
+- **Why is the cost `goal_state.g`?** g adds up every edge cost along the path, so at the goal it's the total.
+- **Another way to rebuild the path?** Recursion: `def show(s): return [] if s is None else show(s.parent) + [s.nid]`.
+:::
+
+### The whole program at once
+
+This is exactly your notebook (the first two lines create `input.txt` for this page). Step through all of it, or change `SAMPLE` with **✎ Edit & run** to try sample 2 or your own graph.
+
+```python
+SAMPLE = "6\nS 6 0\nA 6 0\nB 1 0\nC 2 0\nD 1 0\nG 0 0\n9\nS A 1\nS C 2\nS D 4\nA B 2\nB A 2\nB G 1\nC S 2\nC G 4\nD G 4\nS\nG\n"
+open('input.txt', 'w').write(SAMPLE)
 
 import math
 from queue import PriorityQueue
 
-# ---- 1. input: same as the template ----
-coords = {}    # node -> (x, y)
-adjlist = {}   # node -> [(neighbour, cost)]
-with open("input.txt", "r") as f:
+coords = {}
+adjlist = {}
+with open('input.txt', 'r') as f:
     V = int(f.readline())
     for i in range(V):
         strs = f.readline().split()
@@ -320,78 +593,104 @@ with open("input.txt", "r") as f:
     for i in range(E):
         strs = f.readline().split()
         n1, n2, c = strs[0], strs[1], int(strs[2])
-        adjlist[n1].append((n2, c))                # directed edge n1 -> n2
+        adjlist[n1].append((n2, c))
     startnid = f.readline().strip()
     goalnid = f.readline().strip()
 
-# ---- 2. heuristic ----
 def heuristic(nid):
     x1, y1 = coords[nid]
     x2, y2 = coords[goalnid]
     return math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2)
 
-# ---- 3. state ----
 class State:
     def __init__(self, nid, parent, g, f):
-        self.nid, self.parent, self.g, self.f = nid, parent, g, f
+        self.nid = nid
+        self.parent = parent
+        self.g = g
+        self.f = f
     def __lt__(self, other):
-        return (self.f, -self.g) < (other.f, -other.g)
+        if self.f != other.f:
+            return self.f < other.f
+        return self.g > other.g
+    def __eq__(self, other):
+        return self.nid == other.nid and self.g == other.g
+    def __str__(self):
+        return f"{self.nid} (g={self.g}, f={self.f:.3f})"
 
-# ---- 4. A* ----
-def astar():
+def astar(startnid, goalnid):
     minQ = PriorityQueue()
-    minQ.put(State(startnid, None, 0, heuristic(startnid)))
-    best_g = {startnid: 0}
+    g = 0
+    h = heuristic(startnid)
+    f = g + h
+    minQ.put(State(startnid, None, g, f))
     while not minQ.empty():
-        curr = minQ.get()
-        if curr.nid == goalnid:
-            return curr
-        if curr.g > best_g[curr.nid]:
-            continue
-        for m, cost in adjlist[curr.nid]:
-            g = curr.g + cost
-            if g < best_g.get(m, math.inf):
-                best_g[m] = g
-                minQ.put(State(m, curr, g, g + heuristic(m)))
+        currstate = minQ.get()
+        if currstate.nid == goalnid:
+            return currstate
+        for m, cost in adjlist[currstate.nid]:
+            g = currstate.g + cost
+            h = heuristic(m)
+            f = g + h
+            minQ.put(State(m, currstate, g, f))
     return None
 
-# ---- 5. output ----
-goal_state = astar()
+goal_state = astar(startnid, goalnid)
 if goal_state is None:
     print("No path found")
 else:
-    path, s = [], goal_state
-    while s:
-        path.append(s.nid); s = s.parent
-    print("Solution path", " – ".join(reversed(path)))
+    path = []
+    state = goal_state
+    while state is not None:
+        path.append(state.nid)
+        state = state.parent
+    path.reverse()
+    print("Solution path", " – ".join(path))
     print("Solution cost", goal_state.g)
 ```
 
-### Line-by-line: what each part earns you (20 marks)
+### The same search on the graph
 
-| Part | Marks | What to say in the viva |
+This visualiser runs **exactly the notebook's algorithm** (every neighbour is pushed, as in the pseudocode). It's preloaded with Sample 1. Step through it and compare with the table in block 4, then try Sample 2.
+
+:::widget astar-graph
+6
+S 6 0
+A 6 0
+B 1 0
+C 2 0
+D 1 0
+G 0 0
+9
+S A 1
+S C 2
+S D 4
+A B 2
+B A 2
+B G 1
+C S 2
+C G 4
+D G 4
+S
+G
+:::
+
+### What each part earns you (20 marks)
+
+| Part | Marks | The one-sentence answer |
 |---|---|---|
-| **Input** | (6 with the heuristic) | `coords` maps node → (x, y). `adjlist` maps node → list of `(neighbour, cost)`. Edges are **directed**, so only `adjlist[n1]` gets the edge. `.strip()` removes the newline from the start and goal ids. |
-| **Heuristic** | | Euclidean distance from the node to the **goal**: `sqrt((x1−x2)² + (y1−y2)²)`. h(goal) = 0. |
-| **A\* search** | 10 | Min priority queue ordered by f. Pop the smallest f, goal test on pop, push one new `State` per outgoing edge with `g = curr.g + cost` and `f = g + h`. `best_g` skips more expensive duplicates (and prevents infinite loops on cycles like C→S). |
-| **Output** | 4 | Backtrack through `parent` from the goal state, reverse, and join with " – ". The cost is the goal state's `g`. |
+| Input + heuristic | 6 | "`coords` and `adjlist` are dictionaries keyed by node id; edges are directed; `heuristic` is the straight-line distance to the goal." |
+| A* search | 10 | "A min priority queue ordered by f = g + h; pop the smallest f, stop when it's the goal, otherwise push a new state for every neighbour with g = parent's g + edge cost." |
+| Output | 4 | "Backtrack through the parent links from the goal state, reverse, join with ' – '; the cost is the goal state's g." |
 
-### Sample 2 through the same code
-
-Load **Sample 2** in the visualiser in section 4, or read the trace table there. The pops are S (f = 4.24), A (f = 4.61), then G (f = 2) via A, giving **S – A – G, cost 2**. Here the heuristic *is* admissible, and the answer is the true optimum.
-
-### Viva questions you should be able to answer
+### Viva questions about the whole program
 
 1. **What do g, h and f mean?** g is the cost already paid from the start, h is the estimated cost still to go (Euclidean distance to G), and f = g + h is the estimated total through this state.
-2. **Why a priority queue, and why `__lt__`?** A* always expands the smallest f next. A min-heap gives it in O(log n). `PriorityQueue` compares with `<`, so `__lt__` defines "smaller f first".
-3. **Why store the parent *state*?** The same node can be reached by different paths. Each state is one path, and the parent chain rebuilds that exact path.
-4. **Why test the goal when popping?** A cheaper path may still be in the queue when the goal is first pushed. Only the pop of the smallest f guarantees optimality (with an admissible h).
-5. **Admissible?** h(n) ≤ true remaining cost. Then A* is optimal.
-6. **Why does Sample 1 give 6 when S–A–B–G costs 4?** h(A) = 6 > 3 = true cost from A, so h overestimates. A* is then not guaranteed optimal, and G (f = 6) is popped before A (f = 7).
-7. **h = 0? f = h?** h = 0 gives uniform cost search (Dijkstra): optimal but slower. f = h gives greedy best-first: fast but not optimal.
-8. **What's `best_g` for?** It skips re-pushing a node with a worse g. Same answers, less work, and the search always terminates.
-9. **Complexity?** Worst case O(b^d) time and memory. A good heuristic expands far fewer states.
-10. **Undirected graph?** Add both directions to `adjlist` when reading each edge.
+2. **Why a priority queue?** A* always expands the smallest f next. A heap gives that in O(log n) per operation.
+3. **Why does Sample 1 give 6 when S–A–B–G costs 4?** h(A) = 6 > 3 = the true cost from A, so h overestimates. G (f = 6) is popped before A (f = 7) is ever expanded.
+4. **When is A* guaranteed to find the cheapest path?** When h is **admissible**: h(n) ≤ the true remaining cost for every node.
+5. **What would h = 0 give?** Uniform cost search (Dijkstra): always optimal, but it explores more.
+6. **Complexity?** Worst case exponential, O(b^d) time and memory. A good heuristic expands far fewer states.
+7. **What if the goal can't be reached?** The queue eventually empties and `astar` returns `None`, so it prints "No path found". On a graph with a cycle it can loop forever unless you add `best_g`.
 
 ## Tricks & tips
 
