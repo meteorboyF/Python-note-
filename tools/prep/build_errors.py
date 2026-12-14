@@ -60,7 +60,8 @@ def cell(s):
 def build(mod_path):
     ns = {"P": P}
     exec(open(mod_path).read(), ns)
-    probs, out, problems = ns["PROBLEMS"], [], []
+    rank = {"basic": 0, "medium": 1, "hard": 2}
+    probs, out, problems = sorted(ns["PROBLEMS"], key=lambda p: rank[p["level"]]), [], []   # stable: Basic → Medium → Hard
     out.append(f"# 🐞 Error finding · {ns['TITLE']}\n")
     out.append(ns["INTRO"].strip() + "\n")
     out.append(""":::tip How to use this page

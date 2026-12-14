@@ -1,6 +1,6 @@
-# 🐞 Error finding · Dictionaries & sets
+# 🐞 Error finding · Dictionaries
 
-Errors in this topic: **KeyError** on missing keys (use `.get`), looping over a dict gives **keys**, `.items()` for pairs, unhashable (mutable) keys, changing a dict's size while looping, `{}` being an empty **dict** (not a set), and sets having no indexing.
+Errors in this topic: **KeyError** on missing keys (use `.get`), looping over a dict gives **keys** (`.items()` for pairs), unhashable (mutable) keys, changing a dict's size while looping, and aliasing instead of copying.
 
 :::tip How to use this page
 Read the task and the buggy code, then **write down every error** (line number, what's wrong, the fix) before you open the answer. The hint tells you how many errors there are. **▶ Run** on the buggy code shows the *first* error Python meets. Python stops there, so the others stay hidden until you fix it, exactly like in the exam.
@@ -170,105 +170,65 @@ print(counts)
 ```
 :::end
 
-:::problem medium | Empty set | 1 error
-**Task:** Create an empty set, add 3, and print `{3}`.
+:::problem basic | Delete a key | 1 error
+**Task:** Remove `"pen"` from the stock and print `{'ink': 2}`.
 
 ```python bug
-s = {}
-s.add(3)
-print(s)
+stock = {"pen": 5, "ink": 2}
+stock.remove("pen")
+print(stock)
 ```
 
 Expected output (after fixing):
 
 ```text
-{3}
-```
-:::hint
-There is **1** error. Check line 1.
-:::errors
-<p class="err-run"><b>If you run the buggy code:</b></p>
-
-Python stops with **`AttributeError: 'dict' object has no attribute 'add' (line 2)`**. That's a **runtime** error: the lines before it did run.
-
-| Line | Buggy | Fixed | Why |
-|---|---|---|---|
-| 1 | `s = {}` | `s = set()` | `{}` is an empty **dict**, not a set, and dicts have no `.add` (AttributeError). Use `set()`. |
-:::fixed
-```python
-s = set()
-s.add(3)
-print(s)
-```
-:::end
-
-:::problem medium | Unique values | 1 error
-**Task:** Print the number of distinct values in `[1, 2, 2, 3, 3, 3]`: 3.
-
-```python bug
-nums = [1, 2, 2, 3, 3, 3]
-print(len(nums))
-```
-
-Expected output (after fixing):
-
-```text
-3
+{'ink': 2}
 ```
 :::hint
 There is **1** error. Check line 2.
 :::errors
 <p class="err-run"><b>If you run the buggy code:</b></p>
 
-It runs, but prints the wrong thing:
-
-```text
-6
-```
-
-instead of
-
-```text
-3
-```
+Python stops with **`AttributeError: 'dict' object has no attribute 'remove' (line 2)`**. That's a **runtime** error: the lines before it did run.
 
 | Line | Buggy | Fixed | Why |
 |---|---|---|---|
-| 2 | `print(len(nums))` | `print(len(set(nums)))` | `len(nums)` counts every item (6). Convert to a `set` to drop duplicates. |
+| 2 | `stock.remove("pen")` | `del stock["pen"]` | Dicts have **no `remove` method** (AttributeError). Use `del stock["pen"]` or `stock.pop("pen")`. |
 :::fixed
 ```python
-nums = [1, 2, 2, 3, 3, 3]
-print(len(set(nums)))
+stock = {"pen": 5, "ink": 2}
+del stock["pen"]
+print(stock)
 ```
 :::end
 
-:::problem medium | Set has no index | 1 error
-**Task:** Print the smallest element of `{5, 1, 9}`.
+:::problem basic | Values and keys | 1 error
+**Task:** Print the total of all the prices: 75.
 
 ```python bug
-s = {5, 1, 9}
-print(s[0])
+prices = {"tea": 20, "cake": 55}
+print(sum(prices))
 ```
 
 Expected output (after fixing):
 
 ```text
-1
+75
 ```
 :::hint
 There is **1** error. Check line 2.
 :::errors
 <p class="err-run"><b>If you run the buggy code:</b></p>
 
-Python stops with **`TypeError: 'set' object is not subscriptable (line 2)`**. That's a **runtime** error: the lines before it did run.
+Python stops with **`TypeError: unsupported operand type(s) for +: 'int' and 'str' (line 2)`**. That's a **runtime** error: the lines before it did run.
 
 | Line | Buggy | Fixed | Why |
 |---|---|---|---|
-| 2 | `print(s[0])` | `print(min(s))` | Sets are **unordered**, so they can't be indexed (TypeError: 'set' object is not subscriptable). Use `min(s)`. |
+| 2 | `print(sum(prices))` | `print(sum(prices.values()))` | Summing a dict sums its **keys** (strings): TypeError. Sum `prices.values()`. |
 :::fixed
 ```python
-s = {5, 1, 9}
-print(min(s))
+prices = {"tea": 20, "cake": 55}
+print(sum(prices.values()))
 ```
 :::end
 
@@ -344,6 +304,38 @@ instead of
 marks = {"Math": 78, "Physics": 92}
 ranked = sorted(marks.items(), key=lambda kv: kv[1], reverse=True)
 print(ranked)
+```
+:::end
+
+:::problem medium | Check a key exists | 1 error
+**Task:** Print `found` if `"cake"` is a key.
+
+```python bug
+prices = {"tea": 20, "cake": 55}
+if prices.has_key("cake"):
+    print("found")
+```
+
+Expected output (after fixing):
+
+```text
+found
+```
+:::hint
+There is **1** error. Check line 2.
+:::errors
+<p class="err-run"><b>If you run the buggy code:</b></p>
+
+Python stops with **`AttributeError: 'dict' object has no attribute 'has_key' (line 2)`**. That's a **runtime** error: the lines before it did run.
+
+| Line | Buggy | Fixed | Why |
+|---|---|---|---|
+| 2 | `if prices.has_key("cake"):` | `if "cake" in prices:` | `has_key` was removed in Python 3 (AttributeError). Use the `in` operator. |
+:::fixed
+```python
+prices = {"tea": 20, "cake": 55}
+if "cake" in prices:
+    print("found")
 ```
 :::end
 
@@ -472,42 +464,6 @@ print(inverted)
 ```
 :::end
 
-:::problem hard | Set operations | 2 errors
-**Task:** Print the students in both clubs (`{'Ada'}`) and in either club (sorted): `['Ada', 'Bob', 'Cy']`.
-
-```python bug
-chess = {"Ada", "Bob"}
-music = {"Ada", "Cy"}
-print(chess and music)
-print(sorted(chess + music))
-```
-
-Expected output (after fixing):
-
-```text
-{'Ada'}
-['Ada', 'Bob', 'Cy']
-```
-:::hint
-There are **2** errors. Check lines 3, 4.
-:::errors
-<p class="err-run"><b>If you run the buggy code:</b></p>
-
-Python stops with **`TypeError: unsupported operand type(s) for +: 'set' and 'set' (line 4)`**. That's a **runtime** error: the lines before it did run.
-
-| Line | Buggy | Fixed | Why |
-|---|---|---|---|
-| 3 | `print(chess and music)` | `print(chess & music)` | `and` is the **logical** operator: it returns `music` itself. Intersection is `&`. |
-| 4 | `print(sorted(chess + music))` | `print(sorted(chess \| music))` | Sets don't support `+` (TypeError). Union is `\|`. |
-:::fixed
-```python
-chess = {"Ada", "Bob"}
-music = {"Ada", "Cy"}
-print(chess & music)
-print(sorted(chess | music))
-```
-:::end
-
 :::problem hard | Nested dictionary average | 1 error
 **Task:** Print each student's average: `{'Amina': 85.0, 'Tariq': 80.0}`.
 
@@ -541,5 +497,35 @@ avg = {}
 for name, subj in students.items():
     avg[name] = sum(subj.values()) / len(subj)
 print(avg)
+```
+:::end
+
+:::problem hard | Nested dictionary | 1 error
+**Task:** Print Ada's maths mark: 90.
+
+```python bug
+students = {"Ada": {"math": 90, "eng": 80}}
+print(students["math"]["Ada"])
+```
+
+Expected output (after fixing):
+
+```text
+90
+```
+:::hint
+There is **1** error. Check line 2.
+:::errors
+<p class="err-run"><b>If you run the buggy code:</b></p>
+
+Python stops with **`KeyError: 'math' (line 2)`**. That's a **runtime** error: the lines before it did run.
+
+| Line | Buggy | Fixed | Why |
+|---|---|---|---|
+| 2 | `print(students["math"]["Ada"])` | `print(students["Ada"]["math"])` | The keys are used in the **wrong order**: the outer dict is keyed by student, so `students["math"]` raises KeyError. Go outer → inner: `["Ada"]["math"]`. |
+:::fixed
+```python
+students = {"Ada": {"math": 90, "eng": 80}}
+print(students["Ada"]["math"])
 ```
 :::end

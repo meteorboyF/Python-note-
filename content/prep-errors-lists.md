@@ -1,6 +1,6 @@
-# 🐞 Error finding · Lists & tuples
+# 🐞 Error finding · Lists
 
-Errors in this topic: **index out of range**, `append` vs `extend`, methods that **return `None`** (`sort`, `append`, `reverse`), **aliasing** (`b = a` is not a copy), tuples are **immutable**, the one-element tuple `(5,)`, and `remove`/`pop` confusion.
+Errors in this topic: **index out of range**, `append` vs `extend`, methods that **return `None`** (`sort`, `append`, `reverse`), **aliasing** (`b = a` is not a copy), `remove` vs `pop`, and modifying a list while looping over it.
 
 :::tip How to use this page
 Read the task and the buggy code, then **write down every error** (line number, what's wrong, the fix) before you open the answer. The hint tells you how many errors there are. **▶ Run** on the buggy code shows the *first* error Python meets. Python stops there, so the others stay hidden until you fix it, exactly like in the exam.
@@ -155,35 +155,45 @@ print(total, total / len(marks))
 ```
 :::end
 
-:::problem basic | Tuple is immutable | 1 error
-**Task:** Change the point (3, 4) to (5, 4) and print it.
+:::problem basic | Insert at a position | 1 error
+**Task:** Insert 15 between 10 and 20: `[10, 15, 20]`.
 
 ```python bug
-point = (3, 4)
-point[0] = 5
-print(point)
+nums = [10, 20]
+nums.insert(15, 1)
+print(nums)
 ```
 
 Expected output (after fixing):
 
 ```text
-(5, 4)
+[10, 15, 20]
 ```
 :::hint
 There is **1** error. Check line 2.
 :::errors
 <p class="err-run"><b>If you run the buggy code:</b></p>
 
-Python stops with **`TypeError: 'tuple' object does not support item assignment (line 2)`**. That's a **runtime** error: the lines before it did run.
+It runs, but prints the wrong thing:
+
+```text
+[10, 20, 1]
+```
+
+instead of
+
+```text
+[10, 15, 20]
+```
 
 | Line | Buggy | Fixed | Why |
 |---|---|---|---|
-| 2 | `point[0] = 5` | `point = (5, point[1])` | Tuples are **immutable**: item assignment raises **TypeError**. Build a new tuple. |
+| 2 | `nums.insert(15, 1)` | `nums.insert(1, 15)` | The arguments are `insert(index, value)`. Swapped, it inserts the value 1 at index 15 (the end): `[10, 20, 1]`. |
 :::fixed
 ```python
-point = (3, 4)
-point = (5, point[1])
-print(point)
+nums = [10, 20]
+nums.insert(1, 15)
+print(nums)
 ```
 :::end
 
@@ -356,65 +366,33 @@ print(biggest)
 ```
 :::end
 
-:::problem medium | One-element tuple | 1 error
-**Task:** Make a tuple containing just 5 and print its length, 1.
+:::problem medium | Count and index | 1 error
+**Task:** Print how many times 3 appears (2) and where it first appears (1).
 
 ```python bug
-t = (5)
-print(len(t))
+nums = [5, 3, 8, 3]
+print(nums.count[3], nums.index(3))
 ```
 
 Expected output (after fixing):
 
 ```text
-1
-```
-:::hint
-There is **1** error. Check line 1.
-:::errors
-<p class="err-run"><b>If you run the buggy code:</b></p>
-
-Python stops with **`TypeError: object of type 'int' has no len() (line 2)`**. That's a **runtime** error: the lines before it did run.
-
-| Line | Buggy | Fixed | Why |
-|---|---|---|---|
-| 1 | `t = (5)` | `t = (5,)` | `(5)` is just the **number 5** in brackets. `len(5)` raises TypeError. A one-element tuple needs a **trailing comma**: `(5,)`. |
-:::fixed
-```python
-t = (5,)
-print(len(t))
-```
-:::end
-
-:::problem medium | Unpacking a tuple | 1 error
-**Task:** Unpack `("Ada", 36, "London")` and print `Ada 36`.
-
-```python bug
-person = ("Ada", 36, "London")
-name, age = person
-print(name, age)
-```
-
-Expected output (after fixing):
-
-```text
-Ada 36
+2 1
 ```
 :::hint
 There is **1** error. Check line 2.
 :::errors
 <p class="err-run"><b>If you run the buggy code:</b></p>
 
-Python stops with **`ValueError: too many values to unpack (expected 2) (line 2)`**. That's a **runtime** error: the lines before it did run.
+Python stops with **`TypeError: 'builtin_function_or_method' object is not subscriptable (line 2)`**. That's a **runtime** error: the lines before it did run.
 
 | Line | Buggy | Fixed | Why |
 |---|---|---|---|
-| 2 | `name, age = person` | `name, age, city = person` | Three values can't unpack into two names (**ValueError: too many values to unpack**). |
+| 2 | `print(nums.count[3], nums.index(3))` | `print(nums.count(3), nums.index(3))` | Methods are **called** with round brackets: `count(3)`. `count[3]` tries to index the method (TypeError: 'builtin_function_or_method' object is not subscriptable). |
 :::fixed
 ```python
-person = ("Ada", 36, "London")
-name, age, city = person
-print(name, age)
+nums = [5, 3, 8, 3]
+print(nums.count(3), nums.index(3))
 ```
 :::end
 
@@ -564,7 +542,7 @@ There is **1** error. Check line 2.
 It runs, but prints the wrong thing:
 
 ```text
-<built-in method reverse of list object at 0x70bb68406240>
+<built-in method reverse of list object at 0x7e03db30a240>
 ```
 
 instead of
@@ -581,5 +559,45 @@ instead of
 nums = [1, 2, 3]
 nums.reverse()
 print(nums)
+```
+:::end
+
+:::problem hard | Slice copies | 1 error
+**Task:** Print the middle three items of `[1, 2, 3, 4, 5]`: `[2, 3, 4]`, and the list reversed.
+
+```python bug
+nums = [1, 2, 3, 4, 5]
+print(nums[1:3], nums[::1])
+```
+
+Expected output (after fixing):
+
+```text
+[2, 3, 4] [5, 4, 3, 2, 1]
+```
+:::hint
+There is **1** error. Check line 2.
+:::errors
+<p class="err-run"><b>If you run the buggy code:</b></p>
+
+It runs, but prints the wrong thing:
+
+```text
+[2, 3] [1, 2, 3, 4, 5]
+```
+
+instead of
+
+```text
+[2, 3, 4] [5, 4, 3, 2, 1]
+```
+
+| Line | Buggy | Fixed | Why |
+|---|---|---|---|
+| 2 | `print(nums[1:3], nums[::1])` | `print(nums[1:4], nums[::-1])` | Two slicing mistakes: the stop is **excluded**, so `1:3` gives only `[2, 3]` (use 4), and a step of `1` doesn't reverse anything (use `-1`). |
+:::fixed
+```python
+nums = [1, 2, 3, 4, 5]
+print(nums[1:4], nums[::-1])
 ```
 :::end

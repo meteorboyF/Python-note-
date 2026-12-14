@@ -1,7 +1,7 @@
 SLUG = "prep-errors-dicts"
-TITLE = "Dictionaries & sets"
+TITLE = "Dictionaries"
 INTRO = """
-Errors in this topic: **KeyError** on missing keys (use `.get`), looping over a dict gives **keys**, `.items()` for pairs, unhashable (mutable) keys, changing a dict's size while looping, `{}` being an empty **dict** (not a set), and sets having no indexing.
+Errors in this topic: **KeyError** on missing keys (use `.get`), looping over a dict gives **keys** (`.items()` for pairs), unhashable (mutable) keys, changing a dict's size while looping, and aliasing instead of copying.
 """
 
 PROBLEMS = [
@@ -50,31 +50,6 @@ for w in "a b a".split():
 print(counts)
 """,
   [(3, "    counts[w] += 1", "The first time a word appears it isn't a key yet (**KeyError**). Use `counts.get(w, 0) + 1`.")]),
-
-P("Empty set", "medium",
-  "Create an empty set, add 3, and print `{3}`.",
-  """
-s = set()
-s.add(3)
-print(s)
-""",
-  [(1, "s = {}", "`{}` is an empty **dict**, not a set, and dicts have no `.add` (AttributeError). Use `set()`.")]),
-
-P("Unique values", "medium",
-  "Print the number of distinct values in `[1, 2, 2, 3, 3, 3]`: 3.",
-  """
-nums = [1, 2, 2, 3, 3, 3]
-print(len(set(nums)))
-""",
-  [(2, "print(len(nums))", "`len(nums)` counts every item (6). Convert to a `set` to drop duplicates.")]),
-
-P("Set has no index", "medium",
-  "Print the smallest element of `{5, 1, 9}`.",
-  """
-s = {5, 1, 9}
-print(min(s))
-""",
-  [(2, "print(s[0])", "Sets are **unordered**, so they can't be indexed (TypeError: 'set' object is not subscriptable). Use `min(s)`.")]),
 
 P("List as a key", "medium",
   "Store a distance for the point (0, 0) and print it.",
@@ -126,17 +101,6 @@ print(inverted)
 """,
   [(2, "inverted = {v: k for k, v in capitals}", "Iterating a dict gives keys only, and a 2-letter key like `\"BD\"` gets unpacked into `k = 'B'`, `v = 'D'`. Use `.items()`."),]),
 
-P("Set operations", "hard",
-  "Print the students in both clubs (`{'Ada'}`) and in either club (sorted): `['Ada', 'Bob', 'Cy']`.",
-  """
-chess = {"Ada", "Bob"}
-music = {"Ada", "Cy"}
-print(chess & music)
-print(sorted(chess | music))
-""",
-  [(3, "print(chess and music)", "`and` is the **logical** operator: it returns `music` itself. Intersection is `&`."),
-   (4, "print(sorted(chess + music))", "Sets don't support `+` (TypeError). Union is `|`.")]),
-
 P("Nested dictionary average", "hard",
   "Print each student's average: `{'Amina': 85.0, 'Tariq': 80.0}`.",
   """
@@ -147,4 +111,38 @@ for name, subj in students.items():
 print(avg)
 """,
   [(4, "    avg[name] = sum(subj) / len(subj)", "`sum(subj)` tries to add the **keys** (strings): TypeError. Sum `subj.values()`."),]),
+
+P("Delete a key", "basic",
+  "Remove `\"pen\"` from the stock and print `{'ink': 2}`.",
+  """
+stock = {"pen": 5, "ink": 2}
+del stock["pen"]
+print(stock)
+""",
+  [(2, "stock.remove(\"pen\")", "Dicts have **no `remove` method** (AttributeError). Use `del stock[\"pen\"]` or `stock.pop(\"pen\")`.")]),
+
+P("Values and keys", "basic",
+  "Print the total of all the prices: 75.",
+  """
+prices = {"tea": 20, "cake": 55}
+print(sum(prices.values()))
+""",
+  [(2, "print(sum(prices))", "Summing a dict sums its **keys** (strings): TypeError. Sum `prices.values()`.")]),
+
+P("Check a key exists", "medium",
+  "Print `found` if `\"cake\"` is a key.",
+  """
+prices = {"tea": 20, "cake": 55}
+if "cake" in prices:
+    print("found")
+""",
+  [(2, "if prices.has_key(\"cake\"):", "`has_key` was removed in Python 3 (AttributeError). Use the `in` operator.")]),
+
+P("Nested dictionary", "hard",
+  "Print Ada's maths mark: 90.",
+  """
+students = {"Ada": {"math": 90, "eng": 80}}
+print(students["Ada"]["math"])
+""",
+  [(2, 'print(students["math"]["Ada"])', "The keys are used in the **wrong order**: the outer dict is keyed by student, so `students[\"math\"]` raises KeyError. Go outer → inner: `[\"Ada\"][\"math\"]`.")]),
 ]

@@ -1,7 +1,7 @@
 SLUG = "prep-errors-lists"
-TITLE = "Lists & tuples"
+TITLE = "Lists"
 INTRO = """
-Errors in this topic: **index out of range**, `append` vs `extend`, methods that **return `None`** (`sort`, `append`, `reverse`), **aliasing** (`b = a` is not a copy), tuples are **immutable**, the one-element tuple `(5,)`, and `remove`/`pop` confusion.
+Errors in this topic: **index out of range**, `append` vs `extend`, methods that **return `None`** (`sort`, `append`, `reverse`), **aliasing** (`b = a` is not a copy), `remove` vs `pop`, and modifying a list while looping over it.
 """
 
 PROBLEMS = [
@@ -40,15 +40,6 @@ print(total, total / len(marks))
 """,
   [(1, "marks = [10, 20, 30", "Missing closing square bracket (SyntaxError)."),
    (3, "print(total, total / marks.len())", "Lists have **no `.len()` method** (AttributeError). Use the built-in `len(marks)`.")]),
-
-P("Tuple is immutable", "basic",
-  "Change the point (3, 4) to (5, 4) and print it.",
-  """
-point = (3, 4)
-point = (5, point[1])
-print(point)
-""",
-  [(2, "point[0] = 5", "Tuples are **immutable**: item assignment raises **TypeError**. Build a new tuple.")]),
 
 P("Extend vs append", "medium",
   "Join two lists into `[1, 2, 3, 4]`.",
@@ -92,23 +83,6 @@ print(biggest)
   [(2, "biggest = 0", "Starting at 0 fails when every number is negative. Start with the **first element**."),
    (5, "        n = biggest", "The assignment is **backwards**: it overwrites the loop variable instead of updating `biggest`.")]),
 
-P("One-element tuple", "medium",
-  "Make a tuple containing just 5 and print its length, 1.",
-  """
-t = (5,)
-print(len(t))
-""",
-  [(1, "t = (5)", "`(5)` is just the **number 5** in brackets. `len(5)` raises TypeError. A one-element tuple needs a **trailing comma**: `(5,)`.")]),
-
-P("Unpacking a tuple", "medium",
-  "Unpack `(\"Ada\", 36, \"London\")` and print `Ada 36`.",
-  """
-person = ("Ada", 36, "London")
-name, age, city = person
-print(name, age)
-""",
-  [(2, "name, age = person", "Three values can't unpack into two names (**ValueError: too many values to unpack**).")]),
-
 P("Squares with a comprehension", "hard",
   "Print the squares of 1 to 5: `[1, 4, 9, 16, 25]`.",
   """
@@ -143,4 +117,29 @@ nums.reverse()
 print(nums)
 """,
   [(2, "nums = nums.reverse", "Two errors: without `()` the method is never **called**, and `reverse()` returns `None` anyway. Just call `nums.reverse()`.")]),
+
+P("Insert at a position", "basic",
+  "Insert 15 between 10 and 20: `[10, 15, 20]`.",
+  """
+nums = [10, 20]
+nums.insert(1, 15)
+print(nums)
+""",
+  [(2, "nums.insert(15, 1)", "The arguments are `insert(index, value)`. Swapped, it inserts the value 1 at index 15 (the end): `[10, 20, 1]`.")]),
+
+P("Count and index", "medium",
+  "Print how many times 3 appears (2) and where it first appears (1).",
+  """
+nums = [5, 3, 8, 3]
+print(nums.count(3), nums.index(3))
+""",
+  [(2, "print(nums.count[3], nums.index(3))", "Methods are **called** with round brackets: `count(3)`. `count[3]` tries to index the method (TypeError: 'builtin_function_or_method' object is not subscriptable).")]),
+
+P("Slice copies", "hard",
+  "Print the middle three items of `[1, 2, 3, 4, 5]`: `[2, 3, 4]`, and the list reversed.",
+  """
+nums = [1, 2, 3, 4, 5]
+print(nums[1:4], nums[::-1])
+""",
+  [(2, "print(nums[1:3], nums[::1])", "Two slicing mistakes: the stop is **excluded**, so `1:3` gives only `[2, 3]` (use 4), and a step of `1` doesn't reverse anything (use `-1`).")]),
 ]

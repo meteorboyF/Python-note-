@@ -97,12 +97,12 @@ window.PARTS = [
 ];
 // ---- Lab Mid Prep: exam practice, shown as tabs (not numbered as chapters)
 window.PREP_TABS = [
-  { id: "errors", title: "🐞 Error finding", blurb: "15 buggy programs per basic-Python topic: find every error, then check the line-by-line answer and the corrected code.",
+  { id: "errors", title: "🐞 Error finding", blurb: "15 buggy programs for each of 13 basic-Python topics: find every error, then check the line-by-line answer and the corrected code.",
     topics: [
-      ["prep-errors-variables", "Variables & types"], ["prep-errors-io", "Input, output & f-strings"], ["prep-errors-operators", "Operators"],
-      ["prep-errors-conditions", "if / elif / else"], ["prep-errors-loops", "Loops"], ["prep-errors-strings", "Strings"],
-      ["prep-errors-lists", "Lists & tuples"], ["prep-errors-dicts", "Dictionaries & sets"], ["prep-errors-functions", "Functions"],
-      ["prep-errors-classes", "Classes & objects"],
+      ["prep-errors-variables", "Variables & types"], ["prep-errors-input", "Input"], ["prep-errors-output", "Output: print & f-strings"],
+      ["prep-errors-operators", "Operators"], ["prep-errors-conditions", "Conditions (if / elif / else)"], ["prep-errors-loops", "Loops"],
+      ["prep-errors-strings", "Strings"], ["prep-errors-lists", "Lists"], ["prep-errors-tuples", "Tuples"], ["prep-errors-dicts", "Dictionaries"],
+      ["prep-errors-sets", "Sets"], ["prep-errors-functions", "Functions"], ["prep-errors-classes", "Classes & objects (OOP)"],
     ] },
   { id: "astar", title: "⭐ A* simulation & pseudocode", blurb: "The pseudocode to memorise and fully worked simulations in exam format.", topics: [["prep-astar", "A* simulation & pseudocode"]] },
   { id: "csp", title: "🧩 CSP simulation & pseudocode", blurb: "Backtracking, MRV / degree / LCV, forward checking and AC-3, with an interactive simulator.", topics: [["prep-csp", "CSP simulation & pseudocode"]] },

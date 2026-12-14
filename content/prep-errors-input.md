@@ -1,6 +1,6 @@
-# 🐞 Error finding · Input, output & f-strings
+# 🐞 Error finding · Input (reading what the user types)
 
-Errors in this topic: forgetting that **`input()` always returns a string**, converting at the wrong time, the missing `f` in f-strings, wrong braces, `print` separators, `sep`/`end`, and format specs like `:.2f`.
+Errors in this topic: **`input()` always returns a string**, converting at the wrong time (or never), `int()` on decimal text, reading several values from one line (`split`, `map`), stripping spaces, and sentinel loops that never read the next line.
 
 :::tip How to use this page
 Read the task and the buggy code, then **write down every error** (line number, what's wrong, the fix) before you open the answer. The hint tells you how many errors there are. **▶ Run** on the buggy code shows the *first* error Python meets. Python stops there, so the others stay hidden until you fix it, exactly like in the exam.
@@ -53,88 +53,6 @@ print("Sum:", a + b)
 ```
 :::end
 
-:::problem basic | Greeting with an f-string | 1 error
-**Task:** Read a name and print `Hello, Ada!`.
-
-```python bug in:Ada
-name = input("Name: ")
-print("Hello, {name}!")
-```
-
-Input typed by the user: `Ada`
-
-Expected output (after fixing):
-
-```text
-Name: Hello, Ada!
-```
-:::hint
-There is **1** error. Check line 2.
-:::errors
-<p class="err-run"><b>If you run the buggy code:</b></p>
-
-It runs, but prints the wrong thing:
-
-```text
-Name: Hello, {name}!
-```
-
-instead of
-
-```text
-Name: Hello, Ada!
-```
-
-| Line | Buggy | Fixed | Why |
-|---|---|---|---|
-| 2 | `print("Hello, {name}!")` | `print(f"Hello, {name}!")` | Without the **`f` prefix**, the braces are printed literally: `Hello, {name}!`. |
-:::fixed
-```python in:Ada
-name = input("Name: ")
-print(f"Hello, {name}!")
-```
-:::end
-
-:::problem basic | Price with two decimals | 1 error
-**Task:** Print the price 1234.5 as `Price: 1234.50`.
-
-```python bug
-price = 1234.5
-print(f"Price: {price:2f}")
-```
-
-Expected output (after fixing):
-
-```text
-Price: 1234.50
-```
-:::hint
-There is **1** error. Check line 2.
-:::errors
-<p class="err-run"><b>If you run the buggy code:</b></p>
-
-It runs, but prints the wrong thing:
-
-```text
-Price: 1234.500000
-```
-
-instead of
-
-```text
-Price: 1234.50
-```
-
-| Line | Buggy | Fixed | Why |
-|---|---|---|---|
-| 2 | `print(f"Price: {price:2f}")` | `print(f"Price: {price:.2f}")` | The format spec needs a **dot** for decimals: `:.2f`. `:2f` means *width* 2, giving `1234.500000`. |
-:::fixed
-```python
-price = 1234.5
-print(f"Price: {price:.2f}")
-```
-:::end
-
 :::problem basic | Age in 5 years | 2 errors
 **Task:** Read an age and print `In 5 years you will be 26`.
 
@@ -168,18 +86,92 @@ print("In 5 years you will be", age + 5)
 ```
 :::end
 
-:::problem basic | Print on one line | 1 error
-**Task:** Print `1-2-3` and then `done` on the same line: `1-2-3 done`.
+:::problem basic | Name and age | 2 errors
+**Task:** Read a name and an age, then print `Ada is 36 years old`.
 
-```python bug
-print(1, 2, 3, sep="-")
-print("done")
+```python bug in:Ada;36
+name = input("Name: "
+age = int(input("Age: "))
+print(name + " is " + age + " years old")
 ```
+
+Input typed by the user: `Ada` `36`
 
 Expected output (after fixing):
 
 ```text
-1-2-3 done
+Name: Age: Ada is 36 years old
+```
+:::hint
+There are **2** errors. Check lines 1, 3.
+:::errors
+<p class="err-run"><b>If you run the buggy code:</b></p>
+
+Python stops with **`SyntaxError: '(' was never closed (line 1)`**. That's a **syntax** error: nothing runs at all, because Python checks the whole file before running it.
+
+| Line | Buggy | Fixed | Why |
+|---|---|---|---|
+| 1 | `name = input("Name: "` | `name = input("Name: ")` | The closing bracket is missing (SyntaxError). |
+| 3 | `print(name + " is " + age + " years old")` | `print(name, "is", age, "years old")` | `age` is an int, and `+` can't join a str and an int (**TypeError**). Use commas in `print` (or an f-string, or `str(age)`). |
+:::fixed
+```python in:Ada;36
+name = input("Name: ")
+age = int(input("Age: "))
+print(name, "is", age, "years old")
+```
+:::end
+
+:::problem basic | Average of three inputs | 2 errors
+**Task:** Read three marks (one per line) and print their average, `80.0`.
+
+```python bug in:70;90;80
+a = float(input())
+b = input()
+c = float(input())
+print(a + b + c / 3)
+```
+
+Input typed by the user: `70` `90` `80`
+
+Expected output (after fixing):
+
+```text
+80.0
+```
+:::hint
+There are **2** errors. Check lines 2, 4.
+:::errors
+<p class="err-run"><b>If you run the buggy code:</b></p>
+
+Python stops with **`TypeError: unsupported operand type(s) for +: 'float' and 'str' (line 4)`**. That's a **runtime** error: the lines before it did run.
+
+| Line | Buggy | Fixed | Why |
+|---|---|---|---|
+| 2 | `b = input()` | `b = float(input())` | `b` stays a string, so `a + b` raises TypeError. Convert every input. |
+| 4 | `print(a + b + c / 3)` | `print((a + b + c) / 3)` | Precedence: only `c` is divided by 3. Put the sum in brackets. |
+:::fixed
+```python in:70;90;80
+a = float(input())
+b = float(input())
+c = float(input())
+print((a + b + c) / 3)
+```
+:::end
+
+:::problem basic | Read a list of names | 1 error
+**Task:** The user types `Ada, Bob, Cy`. Print the names as a list without spaces: `['Ada', 'Bob', 'Cy']`.
+
+```python bug in:Ada,+Bob,+Cy
+names = input().split()
+print(names)
+```
+
+Input typed by the user: `Ada, Bob, Cy`
+
+Expected output (after fixing):
+
+```text
+['Ada', 'Bob', 'Cy']
 ```
 :::hint
 There is **1** error. Check line 1.
@@ -189,23 +181,22 @@ There is **1** error. Check line 1.
 It runs, but prints the wrong thing:
 
 ```text
-1-2-3
-done
+['Ada,', 'Bob,', 'Cy']
 ```
 
 instead of
 
 ```text
-1-2-3 done
+['Ada', 'Bob', 'Cy']
 ```
 
 | Line | Buggy | Fixed | Why |
 |---|---|---|---|
-| 1 | `print(1, 2, 3, sep="-")` | `print(1, 2, 3, sep="-", end=" ")` | Without `end=" "`, print ends with a newline, so `done` goes onto the next line. |
+| 1 | `names = input().split()` | `names = [n.strip() for n in input().split(",")]` | `split()` with no argument splits on **spaces**, so the commas stay attached: `['Ada,', 'Bob,', 'Cy']`. Split on `","` and strip each piece. |
 :::fixed
-```python
-print(1, 2, 3, sep="-", end=" ")
-print("done")
+```python in:Ada,+Bob,+Cy
+names = [n.strip() for n in input().split(",")]
+print(names)
 ```
 :::end
 
@@ -313,76 +304,6 @@ print(sum(nums))
 ```
 :::end
 
-:::problem medium | Percentage format | 1 error
-**Task:** Print 0.256 as a percentage with one decimal: `Score: 25.6%`.
-
-```python bug
-score = 0.256
-print(f"Score: {score:.1}%")
-```
-
-Expected output (after fixing):
-
-```text
-Score: 25.6%
-```
-:::hint
-There is **1** error. Check line 2.
-:::errors
-<p class="err-run"><b>If you run the buggy code:</b></p>
-
-It runs, but prints the wrong thing:
-
-```text
-Score: 0.3%
-```
-
-instead of
-
-```text
-Score: 25.6%
-```
-
-| Line | Buggy | Fixed | Why |
-|---|---|---|---|
-| 2 | `print(f"Score: {score:.1}%")` | `print(f"Score: {score:.1%}")` | `:.1` means one significant digit (`0.3`), and the `%` outside the braces is just text. The **percent format** is `:.1%` inside the braces (it multiplies by 100). |
-:::fixed
-```python
-score = 0.256
-print(f"Score: {score:.1%}")
-```
-:::end
-
-:::problem medium | Quotes inside an f-string | 1 error
-**Task:** Print `Nadia lives in Dhaka` from a dictionary.
-
-```python bug
-user = {"name": "Nadia", "city": "Dhaka"}
-print(f"{user[name]} lives in {user[city]}")
-```
-
-Expected output (after fixing):
-
-```text
-Nadia lives in Dhaka
-```
-:::hint
-There is **1** error. Check line 2.
-:::errors
-<p class="err-run"><b>If you run the buggy code:</b></p>
-
-Python stops with **`NameError: name 'name' is not defined (line 2)`**. That's a **runtime** error: the lines before it did run.
-
-| Line | Buggy | Fixed | Why |
-|---|---|---|---|
-| 2 | `print(f"{user[name]} lives in {user[city]}")` | `print(f"{user['name']} lives in {user['city']}")` | Inside the braces this is normal Python: `user[name]` looks for a **variable** called `name` (NameError). Dictionary keys need quotes, and inside a `"..."` f-string use the other quote type: `user['name']`. |
-:::fixed
-```python
-user = {"name": "Nadia", "city": "Dhaka"}
-print(f"{user['name']} lives in {user['city']}")
-```
-:::end
-
 :::problem medium | Yes / no answer | 1 error
 **Task:** The user types ` YES `. Print `continuing` if the answer is yes (any case, any spaces).
 
@@ -431,43 +352,106 @@ else:
 ```
 :::end
 
-:::problem hard | Aligned table row | 1 error
-**Task:** Print the name left-aligned in 10 characters and the marks right-aligned in 5: `Ada          91`.
+:::problem medium | Convert once | 1 error
+**Task:** Read a number n and print n squared and n doubled: `49 14`.
 
-```python bug
-name, mark = "Ada", 91
-print(f"{name:>10}{mark:<5}")
+```python bug in:7
+n = input()
+print(n * n, n * 2)
 ```
+
+Input typed by the user: `7`
 
 Expected output (after fixing):
 
 ```text
-Ada          91
+49 14
 ```
 :::hint
-There is **1** error. Check line 2.
+There is **1** error. Check line 1.
 :::errors
 <p class="err-run"><b>If you run the buggy code:</b></p>
 
-It runs, but prints the wrong thing:
-
-```text
-       Ada91
-```
-
-instead of
-
-```text
-Ada          91
-```
+Python stops with **`TypeError: can't multiply sequence by non-int of type 'str' (line 2)`**. That's a **runtime** error: the lines before it did run.
 
 | Line | Buggy | Fixed | Why |
 |---|---|---|---|
-| 2 | `print(f"{name:>10}{mark:<5}")` | `print(f"{name:<10}{mark:>5}")` | The alignment signs are swapped: `<` is **left**-align and `>` is **right**-align. |
+| 1 | `n = input()` | `n = int(input())` | `"7" * "7"` raises TypeError (you can't multiply two strings), and `"7" * 2` would print `77`. Convert once, right when you read it. |
 :::fixed
-```python
-name, mark = "Ada", 91
-print(f"{name:<10}{mark:>5}")
+```python in:7
+n = int(input())
+print(n * n, n * 2)
+```
+:::end
+
+:::problem medium | Input inside a loop | 2 errors
+**Task:** Read 3 numbers (one per line) and print their total, 60.
+
+```python bug in:10;20;30
+total = 0
+for i in range(3):
+x = int(input())
+    total = x
+print(total)
+```
+
+Input typed by the user: `10` `20` `30`
+
+Expected output (after fixing):
+
+```text
+60
+```
+:::hint
+There are **2** errors. Check lines 3, 4.
+:::errors
+<p class="err-run"><b>If you run the buggy code:</b></p>
+
+Python stops with **`IndentationError: expected an indented block after 'for' statement on line 2 (line 3)`**. That's a **syntax** error: nothing runs at all, because Python checks the whole file before running it.
+
+| Line | Buggy | Fixed | Why |
+|---|---|---|---|
+| 3 | `x = int(input())` | `    x = int(input())` | Inside the `for` body, the line must be **indented** (IndentationError). |
+| 4 | `    total = x` | `    total += x` | `total = x` replaces the total each time, so only the last number survives. Use `+=`. |
+:::fixed
+```python in:10;20;30
+total = 0
+for i in range(3):
+    x = int(input())
+    total += x
+print(total)
+```
+:::end
+
+:::problem medium | Width and height on one line | 1 error
+**Task:** The user types `4 2.5`. Print the area, `10.0`.
+
+```python bug in:4+2.5
+w, h = map(int, input().split())
+print(w * h)
+```
+
+Input typed by the user: `4 2.5`
+
+Expected output (after fixing):
+
+```text
+10.0
+```
+:::hint
+There is **1** error. Check line 1.
+:::errors
+<p class="err-run"><b>If you run the buggy code:</b></p>
+
+Python stops with **`ValueError: invalid literal for int() with base 10: '2.5' (line 1)`**. That's a **runtime** error: the lines before it did run.
+
+| Line | Buggy | Fixed | Why |
+|---|---|---|---|
+| 1 | `w, h = map(int, input().split())` | `w, h = map(float, input().split())` | `int("2.5")` raises ValueError. Decimal input needs `float`. |
+:::fixed
+```python in:4+2.5
+w, h = map(float, input().split())
+print(w * h)
 ```
 :::end
 
@@ -562,38 +546,54 @@ print(count, total)
 ```
 :::end
 
-:::problem hard | Debug print | 2 errors
-**Task:** Print `x = 42` and `y = 7.50` using f-strings.
+:::problem hard | Menu choice | 1 error
+**Task:** Read a menu choice and print `You picked tea` for 1, `You picked coffee` for 2.
 
-```python bug
-x = 42
-y = 7.5
-print(f"x = {X}")
-print(f"y = {y:.2d}")
+```python bug in:2
+choice = input("1) tea  2) coffee: ")
+if choice == 1:
+    print("You picked tea")
+elif choice == 2:
+    print("You picked coffee")
+else:
+    print("Unknown choice")
 ```
+
+Input typed by the user: `2`
 
 Expected output (after fixing):
 
 ```text
-x = 42
-y = 7.50
+1) tea  2) coffee: You picked coffee
 ```
 :::hint
-There are **2** errors. Check lines 3, 4.
+There is **1** error. Check line 1.
 :::errors
 <p class="err-run"><b>If you run the buggy code:</b></p>
 
-Python stops with **`NameError: name 'X' is not defined. Did you mean: 'x'? (line 3)`**. That's a **runtime** error: the lines before it did run.
+It runs, but prints the wrong thing:
+
+```text
+1) tea  2) coffee: Unknown choice
+```
+
+instead of
+
+```text
+1) tea  2) coffee: You picked coffee
+```
 
 | Line | Buggy | Fixed | Why |
 |---|---|---|---|
-| 3 | `print(f"x = {X}")` | `print(f"{x = }")` | `X` (capital) isn't defined: names are case-sensitive (**NameError**). The debug form `f"{x = }"` prints both the name and the value. |
-| 4 | `print(f"y = {y:.2d}")` | `print(f"y = {y:.2f}")` | `d` is the format code for **integers**: using it on a float raises **ValueError**. Use `f` for decimals. |
+| 1 | `choice = input("1) tea  2) coffee: ")` | `choice = int(input("1) tea  2) coffee: "))` | `input` gives the string `"2"`, and `"2" == 2` is **False**, so every choice falls into `else`. Convert with `int()` (or compare with `"2"`). |
 :::fixed
-```python
-x = 42
-y = 7.5
-print(f"{x = }")
-print(f"y = {y:.2f}")
+```python in:2
+choice = int(input("1) tea  2) coffee: "))
+if choice == 1:
+    print("You picked tea")
+elif choice == 2:
+    print("You picked coffee")
+else:
+    print("Unknown choice")
 ```
 :::end
