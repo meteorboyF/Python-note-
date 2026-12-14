@@ -167,7 +167,7 @@
     tocSpy();
   }
   // ---------- code cards: Output · Breakdown · Visualise (precomputed traces) ----------
-  const TRACE_V = "16";
+  const TRACE_V = "17";
   const traceCache = new Map();
   const loadTraces = slug => {
     if (!traceCache.has(slug)) traceCache.set(slug, fetch(`traces/${slug}.json?v=${TRACE_V}`).then(r => (r.ok ? r.json() : {})).catch(() => ({})));

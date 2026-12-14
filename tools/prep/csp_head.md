@@ -67,6 +67,39 @@ function RECURSIVE-BACKTRACKING(assignment, csp) returns a solution, or failure
     return failure
 ```
 
+With a comment on every line:
+
+```text
+# entry point
+function BACKTRACKING-SEARCH(csp)
+    # start with an empty assignment
+    return RECURSIVE-BACKTRACKING({}, csp)
+
+function RECURSIVE-BACKTRACKING(assignment, csp)
+    # every variable has a value (and all checks passed)
+    if assignment is complete then
+        # → that's a solution
+        return assignment
+    # pick the next variable (given order, or MRV / degree)
+    var ← SELECT-UNASSIGNED-VARIABLE(...)
+    # try its values one by one (given order, or LCV)
+    for each value in ORDER-DOMAIN-VALUES(...) do
+        # does it break a constraint with an assigned neighbour?
+        if value is consistent with assignment
+            # no → tentatively assign it
+            add {var = value} to assignment
+            # go one level deeper: assign the next variable
+            result ← RECURSIVE-BACKTRACKING(...)
+            # the deeper call found a complete solution
+            if result ≠ failure then
+                # → pass it all the way up
+                return result
+            # dead end below → undo (this is the BACKTRACK)
+            remove {var = value} from assignment
+    # no value works for var → the caller tries its next value
+    return failure
+```
+
 The 7 lines inside the function are what you must not miss: the **base case**, **select a variable**, **loop over its values**, the **consistency check**, **assign**, **recurse and return on success**, and **remove (the backtrack)**. Then `return failure`.
 
 - SELECT-UNASSIGNED-VARIABLE is where **MRV / degree** plug in.
@@ -89,6 +122,38 @@ function RM-INCONSISTENT-VALUES(Xi, Xj) returns true iff a value was removed
     for each x in DOMAIN[Xi] do
         if no value y in DOMAIN[Xj] allows (x, y) to satisfy constraint(Xi, Xj)
             then delete x from DOMAIN[Xi];  removed ← true
+    return removed
+```
+
+With a comment on every line:
+
+```text
+# make every arc consistent (shrinks domains)
+function AC-3(csp)
+    # each constraint X–Y gives two arcs: (X, Y) and (Y, X)
+    queue ← all the arcs in csp
+    while queue is not empty do
+        # check one arc: does every value of Xi have a partner in Xj?
+        (Xi, Xj) ← REMOVE-FIRST(queue)
+        # true if some values of Xi were deleted
+        if RM-INCONSISTENT-VALUES(Xi, Xj) then
+            # Xi shrank, so arcs pointing INTO Xi may break now
+            for each Xk in NEIGHBORS[Xi] do
+                # → re-check them
+                add (Xk, Xi) to queue
+
+# the "revise" step for one arc
+function RM-INCONSISTENT-VALUES(Xi, Xj)
+    # nothing deleted yet
+    removed ← false
+    # test every value of Xi
+    for each x in DOMAIN[Xi] do
+        # x has no supporting value in Xj
+        if no y in DOMAIN[Xj] satisfies (x, y)
+            # → x can never be part of a solution: remove it
+            then delete x from DOMAIN[Xi]
+                 removed ← true
+    # tells AC-3 whether to re-queue neighbours
     return removed
 ```
 

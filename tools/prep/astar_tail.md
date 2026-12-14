@@ -9,44 +9,48 @@ See section 1. A full-mark answer has a priority queue by f, the start state wit
 :::problem medium | Find the 4 errors in this pseudocode | pseudocode, error finding
 ```text
 A*(start, goal):
-    OPEN ← {start};  CLOSED ← ∅
-    g(start) ← 0;  f(start) ← 0
-    while OPEN ≠ ∅:
-        cur ← node in OPEN with the highest f
-        move cur from OPEN to CLOSED
+    pq ← [(0, 0, start, [start])]
+    best_g ← {start: 0}
+    while pq is not empty:
+        f, g, cur, path ← pop the entry with the highest f from pq
         for each neighbour n of cur:
-            if n = goal: return PATH(n)
-            t ← cost(cur, n)
-            if n ∉ OPEN or t < g(n):
-                parent(n) ← cur;  g(n) ← t;  f(n) ← t + h(n);  add n to OPEN
+            if n = goal: return path + [n]
+            new_g ← cost(cur, n)
+            if new_g < best_g.get(n, ∞):
+                best_g[n] ← new_g
+                push (new_g + h(n), new_g, n, path + [n]) to pq
 ```
 :::answer
-1. **Line 3:** f(start) must be **h(start)** (g = 0, so f = 0 + h). Parent(start) ← null is missing too.
-2. **Line 5:** choose the **lowest** f, not the highest.
-3. **Line 8:** the goal test is done when a neighbour is *seen*. It must happen when `cur` is **selected** (`if cur = goal: return PATH(cur)` before moving it to CLOSED), or a cheaper path can be missed. The `if n ∈ CLOSED: continue` check is also missing.
-4. **Line 9:** g must **accumulate**: `t ← g(cur) + cost(cur, n)`.
+1. **Line 2:** the start's f must be **h(start)**, not 0: `(h(start), 0, start, [start])`.
+2. **Line 5:** pop the **lowest** f, not the highest.
+3. **Line 7:** the goal test happens when a neighbour is *seen*. It must happen when an entry is **popped**: `if cur = goal: return path, g` right after the pop. Otherwise a cheaper path to the goal can be missed. (It also returns no cost.)
+4. **Line 8:** g must **accumulate**: `new_g ← g + cost(cur, n)`.
+
+Also missing: `return "No path"` after the loop, and the obstacle check.
 :::end
 
 :::problem medium | Fill in the blanks | pseudocode
 ```text
-while OPEN ≠ ∅:
-    cur ← node in OPEN with the ______ f
-    if cur = goal: return ______(cur)
-    move cur from ______ to ______
+pq ← [(______, 0, start, [start])]
+best_g ← {start: ______}
+while pq is not empty:
+    f, g, cur, path ← pop the entry with the ______ f
+    if cur = goal: return ______, ______
     for each neighbour n of cur:
-        if n ∈ ______: continue
-        t ← ______ + cost(cur, n)
-        if n ∉ OPEN or t < ______:
-            parent(n) ← ______;  g(n) ← t;  f(n) ← ______
+        new_g ← ______ + cost(cur, n)
+        if new_g < best_g.get(n, ______):
+            best_g[n] ← ______
+            push (______, new_g, n, path + [n]) to pq
+return "No path"
 ```
 :::answer
-`lowest` · `PATH` · `OPEN` · `CLOSED` · `CLOSED` · `g(cur)` · `g(n)` · `cur` · `t + h(n)`
+`h(start)` · `0` · `lowest` · `path`, `g` · `g` · `∞` · `new_g` · `new_g + h(n)`
 :::end
 
 :::problem hard | Turn A* into UCS (Dijkstra) and into Greedy | pseudocode
 Which single line of the pseudocode changes to get Uniform Cost Search, and which to get Greedy best-first search?
 :::answer
-Only the **f line** changes. UCS / Dijkstra: `f(n) ← g(n)` (h = 0, as on the slide "A* is Dijkstra's algorithm with a heuristic"). Greedy: `f(n) ← h(n)` (ignore g). Everything else, including the goal test on selection, stays the same.
+Only the **priority** changes: the f value pushed with each entry. UCS / Dijkstra: push with `f = new_g` (h = 0, as on the slide "A* is Dijkstra's algorithm with a heuristic"). Greedy: push with `f = h(n)` (ignore g). Everything else, including the goal test on pop, stays the same.
 :::end
 
 ## Short theory questions (2–3 marks each)
@@ -54,7 +58,7 @@ Only the **f line** changes. UCS / Dijkstra: `f(n) ← g(n)` (h = 0, as on the s
 
 :::problem basic | Why is the goal tested when it's popped, not when it's pushed? | theory
 :::answer
-When the goal is first added to OPEN there may still be a node in OPEN with a smaller f that leads to a cheaper path. Only when the goal has the **lowest f in OPEN** (with an admissible h) is no cheaper path possible. Example: in simulation 2, G enters OPEN via A with g = 11, and is later updated to g = 6 through D before it's selected.
+When the goal is first pushed there may still be an entry with a smaller f that leads to a cheaper path. Only when the goal has the **lowest f in the queue** (with an admissible h) is no cheaper path possible. Example: in simulation 2, G is pushed via A with f = 11, but the cheaper G via D (f = 6) is pushed later and popped first.
 :::end
 
 :::problem basic | What does it mean for h to be admissible? Give an example. | theory
