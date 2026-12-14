@@ -106,6 +106,7 @@ window.PREP_TABS = [
     ] },
   { id: "astar", title: "⭐ A* simulation & pseudocode", blurb: "The pseudocode to memorise and fully worked simulations in exam format.", topics: [["prep-astar", "A* simulation & pseudocode"]] },
   { id: "csp", title: "🧩 CSP simulation & pseudocode", blurb: "Backtracking, MRV / degree / LCV, forward checking and AC-3, with an interactive simulator.", topics: [["prep-csp", "CSP simulation & pseudocode"]] },
+  { id: "theory", title: "📝 Theory: short answers", blurb: "A* and CSP theory and optimisation questions from your slides, each with an answer of about three lines.", topics: [["prep-theory", "Theory: short answers"]] },
   { id: "surprise", title: "🎁 Surprise: write a program", blurb: "10 write-a-program questions per topic, each with a test judge and a worked answer.",
     topics: [
       ["prep-surprise-basics", "Loops & numbers"], ["prep-surprise-io", "Input & output"], ["prep-surprise-conditions", "Conditions"],
