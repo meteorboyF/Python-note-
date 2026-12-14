@@ -25,7 +25,7 @@ See section 2. Markers look for: a recursive function that takes the current ass
 :::end
 
 :::problem medium | Find the 3 errors in this backtracking pseudocode | pseudocode, error finding
-```text
+```pseudo
 BACKTRACK(assignment, csp):
     var ← SELECT-UNASSIGNED-VARIABLE(csp, assignment)
     for each value in ORDER-DOMAIN-VALUES(var, assignment, csp):
@@ -41,7 +41,7 @@ BACKTRACK(assignment, csp):
 :::end
 
 :::problem medium | Fill in the blanks (AC-3, slide version) | pseudocode
-```text
+```pseudo
 function AC-3(csp)
     queue ← all the ______ in csp
     while queue is not empty do

@@ -49,6 +49,15 @@
   renderer.code = function (tok) {
     const text = tok.text; const info = (tok.lang || "").trim().split(/\s+/);
     const lang = info[0] || "text"; const flags = info.slice(1);
+    if (lang === "pseudo") {                    // pseudocode: coloured comments and keywords
+      const KW = /\b(function|returns?|if|then|else|elif|while|for|each|do|in|not|and|or|is|to|from|loop|end|procedure|continue|break|push|pop|add|remove|delete|insert|move|failure)\b/g;
+      const html = text.split("\n").map(line => {
+        const k = line.indexOf("#");
+        const code = k < 0 ? line : line.slice(0, k), com = k < 0 ? "" : line.slice(k);
+        return esc(code).replace(KW, '<span class="pk">$1</span>') + (com ? `<span class="pc">${esc(com)}</span>` : "");
+      }).join("\n");
+      return `<div class="code pseudo"><div class="bar">pseudocode</div><pre><code>${html}</code></pre></div>`;
+    }
     if (lang === "output" || lang === "text" || lang === "console") {
       return `<div class="code output"><div class="bar">${lang === "output" ? "output" : lang}</div><pre><code>${esc(text)}</code></pre></div>`;
     }

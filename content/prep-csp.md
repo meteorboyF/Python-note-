@@ -51,7 +51,7 @@ Your lecture has exactly two pseudocodes: **Recursive Backtracking** (slide 18) 
 
 ### Backtracking search (slide 18, word for word)
 
-```text
+```pseudo
 function BACKTRACKING-SEARCH(csp) returns a solution, or failure
     return RECURSIVE-BACKTRACKING({}, csp)
 
@@ -69,7 +69,7 @@ function RECURSIVE-BACKTRACKING(assignment, csp) returns a solution, or failure
 
 With a comment on every line:
 
-```text
+```pseudo
 # entry point
 function BACKTRACKING-SEARCH(csp)
     # start with an empty assignment
@@ -108,7 +108,7 @@ The 7 lines inside the function are what you must not miss: the **base case**, *
 
 ### AC-3 (slide 37, word for word)
 
-```text
+```pseudo
 function AC-3(csp) returns the CSP, possibly with reduced domains
     queue ← all the arcs in csp
     while queue is not empty do
@@ -127,7 +127,7 @@ function RM-INCONSISTENT-VALUES(Xi, Xj) returns true iff a value was removed
 
 With a comment on every line:
 
-```text
+```pseudo
 # make every arc consistent (shrinks domains)
 function AC-3(csp)
     # each constraint X–Y gives two arcs: (X, Y) and (Y, X)
@@ -508,7 +508,7 @@ See section 2. Markers look for: a recursive function that takes the current ass
 :::end
 
 :::problem medium | Find the 3 errors in this backtracking pseudocode | pseudocode, error finding
-```text
+```pseudo
 BACKTRACK(assignment, csp):
     var ← SELECT-UNASSIGNED-VARIABLE(csp, assignment)
     for each value in ORDER-DOMAIN-VALUES(var, assignment, csp):
@@ -524,7 +524,7 @@ BACKTRACK(assignment, csp):
 :::end
 
 :::problem medium | Fill in the blanks (AC-3, slide version) | pseudocode
-```text
+```pseudo
 function AC-3(csp)
     queue ← all the ______ in csp
     while queue is not empty do

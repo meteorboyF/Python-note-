@@ -7,7 +7,7 @@ See section 1. A full-mark answer has a priority queue by f, the start state wit
 :::end
 
 :::problem medium | Find the 4 errors in this pseudocode | pseudocode, error finding
-```text
+```pseudo
 A*(start, goal):
     pq ← [(0, 0, start, [start])]
     best_g ← {start: 0}
@@ -30,7 +30,7 @@ Also missing: `return "No path"` after the loop, and the obstacle check.
 :::end
 
 :::problem medium | Fill in the blanks | pseudocode
-```text
+```pseudo
 pq ← [(______, 0, start, [start])]
 best_g ← {start: ______}
 while pq is not empty:

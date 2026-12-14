@@ -6,7 +6,7 @@ What the exam can ask about A*: **write the pseudocode**, **simulate it on a gra
 
 The short version to write in the exam (12 lines):
 
-```text
+```pseudo
 A*(start, goal):
     pq ← [(h(start), 0, start, [start])]          # entries are (f, g, node, path)
     best_g ← {start: 0}
@@ -23,7 +23,7 @@ A*(start, goal):
 
 The same pseudocode with a comment on every line (study this one, write the clean one):
 
-```text
+```pseudo
 # find the cheapest path from start to goal
 A*(start, goal):
     # priority queue; each entry = (f, g, node, path so far)
@@ -80,7 +80,7 @@ How each line does the job of the slide's longer version:
 :::note The slide's version (Lab 3), in its own words
 If the question asks for the slide's version, or uses the words OPEN, CLOSED and parent, write it this way. It's the same algorithm:
 
-```text
+```pseudo
 OPEN ← {start}; CLOSED ← ∅; g(start) ← 0; f(start) ← h(start); parent(start) ← null
 while OPEN ≠ ∅:
     cur ← node in OPEN with the lowest f
