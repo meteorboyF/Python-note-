@@ -40,21 +40,65 @@ Your lecture has exactly two pseudocodes: **Recursive Backtracking** (slide 18) 
 | Can it solve the CSP alone? | **Yes** | Usually **no**: it only shrinks domains (simulation 7 is a lucky exception) |
 | How the two fit together | MRV / degree / LCV decide its order; forward checking or AC-3 run inside it | Run before the search, or after every assignment (MAC) |
 | Likely exam questions | write the pseudocode; simulate on a map (with MRV, degree, LCV, forward checking tables like slide 28) | write the pseudocode; run it on a small CSP; "why is it better than forward checking?" |
-| Priority | ⭐⭐⭐ learn it word for word | ⭐⭐ learn it, and be able to trace a few arcs |
+| Priority | ⭐⭐⭐ learn it by heart | ⭐⭐ learn it, and be able to trace a few arcs |
 
 :::boss How to split your time
-1. **Backtracking pseudocode:** memorise it. It's short (below).
+1. **Backtracking pseudocode:** memorise the short version below (10 lines).
 2. **Simulation with forward checking:** practise the domain table exactly like slide 28 (rows "After WA", "After Q", …). That's the most likely simulation question.
 3. **MRV, degree, LCV:** one-line definitions plus the slide examples (MRV picks NT after WA; degree picks SA first; LCV prefers Q = red because it leaves SA one value).
 4. **AC-3:** memorise the pseudocode, and understand "for every x of X there's some allowed y". Practise simulations 7 and 8.
 :::
 
-### Backtracking search (slide 18, word for word)
+### Backtracking search: the version to write
 
 ```pseudo
-function BACKTRACKING-SEARCH(csp) returns a solution, or failure
-    return RECURSIVE-BACKTRACKING({}, csp)
+SOLVE(csp, assignment = {}):
+    if assignment is complete:
+        return assignment
+    var ← pick an unassigned variable from csp
+    for each val in domain of var:
+        if val satisfies all constraints in csp given assignment:
+            result ← SOLVE(csp, assignment ∪ {var: val})
+            if result ≠ failure:
+                return result
+    return failure
+```
 
+With a comment on every line:
+
+```pseudo
+# assignment starts empty: no variable has a value yet
+SOLVE(csp, assignment = {}):
+    # base case: every variable has a value, and each one passed the check
+    if assignment is complete:
+        # → this is a solution
+        return assignment
+    # choose the next variable (in the given order, or by MRV / degree)
+    var ← pick an unassigned variable from csp
+    # try its values one at a time (in the given order, or by LCV)
+    for each val in domain of var:
+        # consistency check: no constraint with an already-assigned variable breaks
+        if val satisfies all constraints in csp given assignment:
+            # go one level deeper with a NEW assignment that also contains var = val
+            result ← SOLVE(csp, assignment ∪ {var: val})
+            # the deeper call found a complete solution
+            if result ≠ failure:
+                # → pass it all the way up
+                return result
+            # (no undo needed: the old assignment was never changed, so the
+            #  next val is tried against it. That IS the backtrack.)
+    # no value works for var → return to the caller, which tries its next value
+    return failure
+```
+
+The 6 things you must not miss: the **base case**, **pick a variable**, **loop over its values**, the **consistency check**, **recurse with var = val added and return on success**, and **return failure** after the loop.
+
+- "pick an unassigned variable" is where **MRV / degree** plug in.
+- "for each val in domain of var" is where **LCV** plugs in (it decides the order of the values).
+- With **forward checking**, after choosing val you cross it off the neighbours' domains. If one becomes empty, skip this val straight away instead of recursing.
+
+:::note The slide's version (slide 18), and the one difference
+```pseudo
 function RECURSIVE-BACKTRACKING(assignment, csp) returns a solution, or failure
     if assignment is complete then return assignment
     var ← SELECT-UNASSIGNED-VARIABLE(Variables[csp], assignment, csp)
@@ -66,45 +110,8 @@ function RECURSIVE-BACKTRACKING(assignment, csp) returns a solution, or failure
             remove {var = value} from assignment
     return failure
 ```
-
-With a comment on every line:
-
-```pseudo
-# entry point
-function BACKTRACKING-SEARCH(csp)
-    # start with an empty assignment
-    return RECURSIVE-BACKTRACKING({}, csp)
-
-function RECURSIVE-BACKTRACKING(assignment, csp)
-    # every variable has a value (and all checks passed)
-    if assignment is complete then
-        # → that's a solution
-        return assignment
-    # pick the next variable (given order, or MRV / degree)
-    var ← SELECT-UNASSIGNED-VARIABLE(...)
-    # try its values one by one (given order, or LCV)
-    for each value in ORDER-DOMAIN-VALUES(...) do
-        # does it break a constraint with an assigned neighbour?
-        if value is consistent with assignment
-            # no → tentatively assign it
-            add {var = value} to assignment
-            # go one level deeper: assign the next variable
-            result ← RECURSIVE-BACKTRACKING(...)
-            # the deeper call found a complete solution
-            if result ≠ failure then
-                # → pass it all the way up
-                return result
-            # dead end below → undo (this is the BACKTRACK)
-            remove {var = value} from assignment
-    # no value works for var → the caller tries its next value
-    return failure
-```
-
-The 7 lines inside the function are what you must not miss: the **base case**, **select a variable**, **loop over its values**, the **consistency check**, **assign**, **recurse and return on success**, and **remove (the backtrack)**. Then `return failure`.
-
-- SELECT-UNASSIGNED-VARIABLE is where **MRV / degree** plug in.
-- ORDER-DOMAIN-VALUES is where **LCV** plugs in.
-- With **forward checking**, after `add {var = value}` you cross that value off the neighbours' domains, and if one becomes empty you `remove` and try the next value straight away.
+It's the same algorithm. The slide **changes one shared assignment** (`add`), so it must **undo** it (`remove`) before trying the next value. Your version passes a **new** assignment (`assignment ∪ {var: val}`), so nothing needs undoing. If a question asks "where does the backtracking happen?", say: in the slide version, at `remove`; in this version, when the loop moves on to the next value, because the recursive call returned failure.
+:::
 
 ### AC-3 (slide 37, word for word)
 

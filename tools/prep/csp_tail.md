@@ -21,7 +21,7 @@ D + E = Y + 10·C₁; C₁ + N + R = E + 10·C₂; C₂ + E + O = N + 10·C₃; 
 
 :::problem basic | Write the backtracking pseudocode from memory | pseudocode
 :::answer
-See section 2. Markers look for: a recursive function that takes the current assignment; return when it's complete; select an unassigned variable; loop over its values; check consistency; assign, run inference, recurse; and **remove the assignment when the recursion fails** (that removal is the backtrack); return failure after the loop.
+See section 2 (the SOLVE version). Markers look for: a recursive function that takes the current assignment; return it when it's complete; pick an unassigned variable; loop over its values; check consistency; recurse with var = val added and return the result if it isn't failure; and return failure after the loop. If you use the slide's style (`add` to a shared assignment), you must also `remove {var = value}` after a failed recursive call.
 :::end
 
 :::problem medium | Find the 3 errors in this backtracking pseudocode | pseudocode, error finding
