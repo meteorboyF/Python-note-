@@ -108,9 +108,10 @@ window.PREP_TABS = [
   { id: "csp", title: "🧩 CSP simulation & pseudocode", blurb: "Backtracking, MRV / degree / LCV, forward checking and AC-3, with an interactive simulator.", topics: [["prep-csp", "CSP simulation & pseudocode"]] },
   { id: "surprise", title: "🎁 Surprise: write a program", blurb: "10 write-a-program questions per topic, each with a test judge and a worked answer.",
     topics: [
-      ["prep-surprise-basics", "Loops & numbers"], ["prep-surprise-strings", "Strings"], ["prep-surprise-lists", "Lists & tuples"],
-      ["prep-surprise-dicts", "Dictionaries & sets"], ["prep-surprise-functions", "Functions & recursion"], ["prep-surprise-classes", "Classes & objects"],
-      ["prep-surprise-astar", "A* programs"], ["prep-surprise-csp", "CSP programs"],
+      ["prep-surprise-basics", "Loops & numbers"], ["prep-surprise-io", "Input & output"], ["prep-surprise-conditions", "Conditions"],
+      ["prep-surprise-strings", "Strings"], ["prep-surprise-lists", "Lists"], ["prep-surprise-tuples", "Tuples"],
+      ["prep-surprise-dicts", "Dictionaries"], ["prep-surprise-sets", "Sets"], ["prep-surprise-functions", "Functions & recursion"],
+      ["prep-surprise-classes", "Classes & objects (OOP)"], ["prep-surprise-astar", "A* programs"], ["prep-surprise-csp", "CSP programs"],
     ] },
 ];
 window.PARTS.push({

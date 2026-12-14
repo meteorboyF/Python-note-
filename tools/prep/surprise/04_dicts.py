@@ -1,5 +1,5 @@
 SLUG = "prep-surprise-dicts"
-TITLE = "Dictionaries & sets"
+TITLE = "Dictionaries"
 INTRO = "Counting, grouping, merging and looking things up: dictionaries and sets in action."
 
 PROGS = [

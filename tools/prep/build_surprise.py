@@ -11,7 +11,26 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 
 
-def S(title, level, task, solution, tests, explain, starter=None):
+# Test helper for programs that use input()/print(): run_io(main, ["3", "4"]) feeds the
+# answers to input() and returns everything main() printed.
+IO_HELPER = """import builtins, io, contextlib
+def run_io(fn, answers):
+    it = iter(answers)
+    real = builtins.input
+    builtins.input = lambda prompt="": next(it)
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            fn()
+    finally:
+        builtins.input = real
+    return buf.getvalue()
+"""
+
+
+def S(title, level, task, solution, tests, explain, starter=None, io=False):
+    if io:
+        tests = IO_HELPER + textwrap.dedent(tests)
     return dict(title=title, level=level, task=task, solution=solution, tests=tests, explain=explain, starter=starter)
 
 

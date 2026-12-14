@@ -1,4 +1,4 @@
-# 🎁 Surprise · Lists & tuples
+# 🎁 Surprise · Lists
 
 List and tuple programs: searching, filtering, transforming and combining sequences.
 

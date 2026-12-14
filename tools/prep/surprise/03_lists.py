@@ -1,5 +1,5 @@
 SLUG = "prep-surprise-lists"
-TITLE = "Lists & tuples"
+TITLE = "Lists"
 INTRO = "List and tuple programs: searching, filtering, transforming and combining sequences."
 
 PROGS = [

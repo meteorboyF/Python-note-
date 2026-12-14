@@ -1,4 +1,4 @@
-# 🎁 Surprise · Dictionaries & sets
+# 🎁 Surprise · Dictionaries
 
 Counting, grouping, merging and looking things up: dictionaries and sets in action.
 
