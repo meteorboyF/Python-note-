@@ -95,5 +95,28 @@ window.PARTS = [
     ],
   },
 ];
+// ---- Lab Mid Prep: exam practice, shown as tabs (not numbered as chapters)
+window.PREP_TABS = [
+  { id: "errors", title: "🐞 Error finding", blurb: "15 buggy programs per basic-Python topic: find every error, then check the line-by-line answer and the corrected code.",
+    topics: [
+      ["prep-errors-variables", "Variables & types"], ["prep-errors-io", "Input, output & f-strings"], ["prep-errors-operators", "Operators"],
+      ["prep-errors-conditions", "if / elif / else"], ["prep-errors-loops", "Loops"], ["prep-errors-strings", "Strings"],
+      ["prep-errors-lists", "Lists & tuples"], ["prep-errors-dicts", "Dictionaries & sets"], ["prep-errors-functions", "Functions"],
+      ["prep-errors-classes", "Classes & objects"],
+    ] },
+  { id: "astar", title: "⭐ A* simulation & pseudocode", blurb: "The pseudocode to memorise and fully worked simulations in exam format.", topics: [["prep-astar", "A* simulation & pseudocode"]] },
+  { id: "csp", title: "🧩 CSP simulation & pseudocode", blurb: "Backtracking, MRV / degree / LCV, forward checking and AC-3, with an interactive simulator.", topics: [["prep-csp", "CSP simulation & pseudocode"]] },
+  { id: "surprise", title: "🎁 Surprise: write a program", blurb: "10 write-a-program questions per topic, each with a test judge and a worked answer.",
+    topics: [
+      ["prep-surprise-basics", "Loops & numbers"], ["prep-surprise-strings", "Strings"], ["prep-surprise-lists", "Lists & tuples"],
+      ["prep-surprise-dicts", "Dictionaries & sets"], ["prep-surprise-functions", "Functions & recursion"], ["prep-surprise-classes", "Classes & objects"],
+      ["prep-surprise-astar", "A* programs"], ["prep-surprise-csp", "CSP programs"],
+    ] },
+];
+window.PARTS.push({
+  id: "prep", title: "🎯 Lab Mid Prep", prep: true, blurb: "Exam practice: error finding, A*, CSP and surprise write-a-program questions.",
+  topics: window.PREP_TABS.flatMap(tab => tab.topics.map(([slug, title]) => ({ slug, title, desc: tab.blurb, tab: tab.id }))),
+});
 window.ALL_TOPICS = window.PARTS.flatMap((p, pi) => p.topics.map(t => ({ ...t, part: p })));
-window.ALL_TOPICS.forEach((t, i) => (t.n = i + 1));
+let _n = 0;
+window.ALL_TOPICS.forEach(t => (t.n = t.part.prep ? null : ++_n));

@@ -30,6 +30,7 @@
     hint: "💡 Hint", solution: "✅ Solution", explain: "🧠 Explanation", trace: "👣 Manual trace (step by step)",
     pitfalls: "⚠️ Common mistakes", variant: "🔁 Follow-up / variant", approach: "🧭 Approach",
     starter: "Starter code", tests: "🧪 Test cases", complexity: "⏱️ Complexity",
+    errors: "🐞 The errors, line by line", fixed: "✅ Corrected code", answer: "✅ Answer", sim: "👣 Full simulation",
   };
   window.PROGRAM_REGISTRY = [];
   window.CODE_REGISTRY = [];
@@ -60,16 +61,18 @@
     const idx = CODE_REGISTRY.push({ code: text, flags, stdin }) - 1;
     const isPy = lang === "python" || lang === "py";
     const runnable = isPy && !flags.includes("norun") && !flags.includes("local");
-    const traced = runnable && !inQuiz;
-    const label = flags.includes("error") ? "python · raises an error (on purpose)"
+    const isBug = flags.includes("bug");
+    const traced = runnable && !inQuiz && !isBug;
+    const label = isBug ? "python · 🐞 buggy code: find the errors"
+      : flags.includes("error") ? "python · raises an error (on purpose)"
       : flags.includes("plot") ? "python · plot"
       : flags.includes("local") ? "python · run on your machine (threads/processes don't run in the browser)"
       : stdin ? "python · reads input()" : lang;
-    return `<div class="code${flags.includes("error") ? " error" : ""}${traced ? " traced" : ""}" data-idx="${idx}"${traced ? ` data-h="${codeHash(text)}"` : ""}>
+    return `<div class="code${flags.includes("error") ? " error" : ""}${isBug ? " bug" : ""}${traced ? " traced" : ""}" data-idx="${idx}"${traced ? ` data-h="${codeHash(text)}"` : ""}>
       <div class="bar"><span>${label}</span><span class="sp"></span>
         <button class="copy-btn" data-act="copy">Copy</button>
         ${runnable ? `<button data-act="run" title="Run and show output here">▶ Run</button>` : ""}
-        ${runnable && !flags.includes("plot") ? `<button class="viz-btn" data-act="viz" title="Step through line by line">👣 Visualise</button>` : ""}
+        ${runnable && !flags.includes("plot") && !isBug ? `<button class="viz-btn" data-act="viz" title="Step through line by line">👣 Visualise</button>` : ""}
       </div><pre><code class="hljs">${html}</code></pre></div>`;
   };
   renderer.table = function (tok) {

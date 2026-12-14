@@ -11,7 +11,7 @@
   function emitStatus(msg) { statusListeners.forEach(fn => fn(msg)); }
   function getWorker() {
     if (worker) return worker;
-    worker = new Worker("assets/js/tracer-worker.js?v=12", { type: "module" });
+    worker = new Worker("assets/js/tracer-worker.js?v=13", { type: "module" });
     ready = false;
     worker.onmessage = (e) => {
       const m = e.data;
@@ -800,12 +800,12 @@
       overlay().hidden = true; document.body.style.overflow = "";
       if (overlayViz) { overlayViz.destroy(); overlayViz = null; }
     },
-    async runInline(code, box) {
+    async runInline(code, box, stdin = "") {
       box.innerHTML = `<span class="muted">${ready ? "Running…" : "Loading Python (first time only)…"}</span>`;
       const listener = m => { if (!ready || /Loading|Downloading/.test(m)) box.innerHTML = `<span class="muted">${esc(m)}</span>`; };
       statusListeners.add(listener);
       try {
-        const r = await execute(code, "run");
+        const r = await execute(code, "run", stdin);
         let html = esc(r.stdout);
         if (r.error) html += `<span class="err">${html && !html.endsWith("\n") ? "\n" : ""}${esc(r.error)}${r.errLine ? ` (line ${r.errLine})` : ""}</span>`;
         html += (r.figures || []).map(b => `<img alt="figure" src="data:image/png;base64,${b}">`).join("");

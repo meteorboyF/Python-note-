@@ -21,10 +21,10 @@
 
   // ---------- theme ----------
   $("#themeBtn").onclick = () => {
-    const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const cur = document.documentElement.dataset.theme || "light";
     const next = cur === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next; store.set("pn-theme", next);
-    try { localStorage.setItem("pn-theme", next); } catch (e) {}
+    document.documentElement.dataset.theme = next; store.set("pn-theme-v2", next);
+    try { localStorage.setItem("pn-theme-v2", next); } catch (e) {}
   };
 
   // ---------- sidebar ----------
@@ -32,8 +32,12 @@
     $("#sidebar").innerHTML = `<a href="#/" class="${active === "home" ? "active" : ""}"><span class="num">⌂</span>Home</a>
       <a href="#/playground" class="${active === "playground" ? "active" : ""}"><span class="num">▶</span>Visualiser playground</a>
       <a href="#/glossary" class="${active === "glossary" ? "active" : ""}"><span class="num">Aa</span>Glossary of terms</a>
-      <div style="height:10px"></div>` +
-      PARTS.map(p => `<div class="part"><div class="part-title">${esc(p.title)}</div>${p.topics.map(t => {
+      <div style="height:10px"></div>
+      <div class="part prep-part"><div class="part-title">🎯 Lab Mid Prep</div>${PREP_TABS.map(tab => {
+        const on = tab.topics.some(([s]) => s === active) || active === "prep-" + tab.id;
+        return `<a href="#/t/${tab.topics[0][0]}" class="${on ? "active" : ""}"><span class="num">${tab.title.split(" ")[0]}</span>${esc(tab.title.split(" ").slice(1).join(" "))}</a>`;
+      }).join("")}</div>` +
+      PARTS.filter(p => !p.prep).map(p => `<div class="part"><div class="part-title">${esc(p.title)}</div>${p.topics.map(t => {
         const at = ALL_TOPICS.find(x => x.slug === t.slug);
         return `<a href="#/t/${t.slug}" class="${active === t.slug ? "active" : ""}"><span class="num">${String(at.n).padStart(2, "0")}</span>${esc(t.title)}${visited.has(t.slug) ? `<span class="done-dot" title="Visited"></span>` : ""}</a>`;
       }).join("")}</div>`).join("");
@@ -62,7 +66,7 @@
       <section class="hero">
         <h1>Python, baked fresh. <em>From zero to boss.</em></h1>
         <p>Plain-English concepts, the tricks and traps interviewers test, ${totalProblems || "hundreds of"} practice problems from Basic to Hard, and a visualiser that steps through code one line at a time.</p>
-        <div class="actions"><a class="btn" href="#/t/variables">Start at Chapter 1 →</a><a class="btn ghost" href="#/playground">Open the visualiser</a><a class="btn ghost" href="#/glossary">Learn the terms</a></div>
+        <div class="actions"><a class="btn" href="#/prep">🎯 Lab Mid Prep →</a><a class="btn ghost" href="#/t/variables">Start at Chapter 1</a><a class="btn ghost" href="#/playground">Open the visualiser</a><a class="btn ghost" href="#/glossary">Learn the terms</a></div>
         <div class="stats"><div><b>${ALL_TOPICS.length}</b>topics</div><div><b>${totalProblems}</b>problems</div><div><b>${totalPrograms}</b>write-a-program tasks</div><div><b>${totalQuizzes}</b>quick checks</div><div><b>${GLOSSARY.length}</b>terms explained</div><div><b>${solved.size}</b>solved by you</div></div>
       </section>
       <h2 style="border:0;margin-top:0">How to use these notes</h2>
@@ -74,7 +78,9 @@
         <div><b>5 · Trace by hand</b><p>In the visualiser, open <b>📋 Trace table</b> for the step-by-step table you'd write on paper, or switch on <b>🎯 Predict mode</b> to guess every variable before it changes.</p></div>
         <div><b>6 · Write programs</b><p>Each chapter ends with <b>✍️ Write a program</b>: an editor plus <b>▶ Run tests</b>, a mini LeetCode judge in your browser. Pass every test and it's marked solved.</p></div>
       </div>
-      ${PARTS.map(p => `<section class="part-block"><h2>${esc(p.title)}</h2><p>${esc(p.blurb)}</p><div class="cards">${p.topics.map(t => {
+      <section class="part-block prep-home"><h2>🎯 Lab Mid Prep</h2><p>Exam practice for the lab mid: error finding, A* and CSP simulation, and surprise write-a-program questions.</p>
+        <div class="cards">${PREP_TABS.map(tab => `<a class="card" href="#/t/${tab.topics[0][0]}"><span class="k">${tab.topics.length > 1 ? tab.topics.length + " TOPICS" : "LAB MID PREP"}</span><h3>${esc(tab.title)}</h3><p>${esc(tab.blurb)}</p></a>`).join("")}</div></section>
+      ${PARTS.filter(p => !p.prep).map(p => `<section class="part-block"><h2>${esc(p.title)}</h2><p>${esc(p.blurb)}</p><div class="cards">${p.topics.map(t => {
         const at = ALL_TOPICS.find(x => x.slug === t.slug); const pr = topicProgress(t.slug);
         return `<a class="card" href="#/t/${t.slug}"><span class="k">CHAPTER ${String(at.n).padStart(2, "0")}${pr.total ? ` · ${pr.done}/${pr.total} solved` : ""}</span><h3>${esc(t.title)}</h3><p>${esc(t.desc)}</p>${t.isNew ? `<span class="tag-new">NEW: not in original notes</span>` : ""}${pr.total ? `<div class="progress"><span style="width:${(100 * pr.done / pr.total).toFixed(0)}%"></span></div>` : ""}</a>`;
       }).join("")}</div></section>`).join("")}
@@ -82,12 +88,37 @@
     wireGlossary(app);
   }
 
+  function prepTabs(t) {
+    const tab = PREP_TABS.find(x => x.id === t.tab);
+    return `<nav class="prep-tabs" aria-label="Lab Mid Prep sections">${PREP_TABS.map(x => `<a href="#/t/${x.topics[0][0]}" class="${x.id === t.tab ? "on" : ""}">${esc(x.title)}</a>`).join("")}</nav>
+      ${tab.topics.length > 1 ? `<nav class="prep-sub">${tab.topics.map(([s, title], k) => `<a href="#/t/${s}" class="${s === t.slug ? "on" : ""}"><span>${k + 1}</span>${esc(title)}</a>`).join("")}</nav>` : ""}`;
+  }
+  function pagePrep() {
+    renderSidebar("prep");
+    app.innerHTML = `<div class="page wide"><div class="content" style="max-width:none">
+      <nav class="prep-tabs">${PREP_TABS.map(x => `<a href="#/t/${x.topics[0][0]}">${esc(x.title)}</a>`).join("")}</nav>
+      <h1>🎯 Lab Mid Prep</h1>
+      <p class="lead">Your exam covers <b>basic Python (error finding)</b>, <b>A* simulation / pseudocode</b>, <b>CSP simulation / pseudocode</b>, and a <b>5-mark surprise question</b> (likely write-a-program). Each one has its own tab.</p>
+      <div class="howto">
+        <div><b>1 · Error finding</b><p>Read the buggy code and write down every error <i>before</i> opening the answer. Count how many you found against the hint. Press <b>▶ Run</b> on the buggy code to see the first error Python reports.</p></div>
+        <div><b>2 · A* and CSP</b><p>Learn the pseudocode word for word, then do each simulation on paper and compare it row by row with the answer table.</p></div>
+        <div><b>3 · Surprise</b><p>Write each program in the editor, press <b>▶ Run tests</b>, and only then open the answer.</p></div>
+      </div>
+      ${PREP_TABS.map(tab => `<section class="part-block"><h2>${esc(tab.title)}</h2><p>${esc(tab.blurb)}</p><div class="cards">${tab.topics.map(([s, title], k) => {
+        const pr = topicProgress(s);
+        return `<a class="card" href="#/t/${s}"><span class="k">${tab.topics.length > 1 ? "TOPIC " + (k + 1) : "OPEN"}${pr.total ? ` · ${pr.done}/${pr.total} done` : ""}</span><h3>${esc(title)}</h3>${pr.total ? `<div class="progress"><span style="width:${(100 * pr.done / pr.total).toFixed(0)}%"></span></div>` : ""}</a>`;
+      }).join("")}</div></section>`).join("")}
+    </div></div>`;
+    window.scrollTo(0, 0);
+  }
+
   const contentCache = new Map();
   async function pageTopic(slug, anchor) {
     const t = ALL_TOPICS.find(x => x.slug === slug);
     if (!t) return pageNotFound();
     renderSidebar(slug);
-    const i = ALL_TOPICS.indexOf(t); const prev = ALL_TOPICS[i - 1], next = ALL_TOPICS[i + 1];
+    const seq = ALL_TOPICS.filter(x => !!x.part.prep === !!t.part.prep);
+    const i = seq.indexOf(t); const prev = seq[i - 1], next = seq[i + 1];
     app.innerHTML = `<div class="page"><div class="content"><p class="muted">Loading…</p></div></div>`;
     let src = contentCache.get(slug);
     if (!src) {
@@ -103,12 +134,13 @@
     const html = renderContent(src, slug);
     const nProb = countProblems(src);
     app.innerHTML = `<div class="page"><article class="content">
-      <p class="crumbs"><a href="#/">Home</a> / ${esc(t.part.title)} / Chapter ${t.n}</p>
+      ${t.part.prep ? prepTabs(t) : `<p class="crumbs"><a href="#/">Home</a> / ${esc(t.part.title)} / Chapter ${t.n}</p>`}
       <div class="topic-body">${html}</div>${pager}</article><aside class="toc" id="toc"></aside></div>`;
     const body = $(".topic-body", app);
     // meta pills under the H1
     const h1 = $("h1", body);
-    if (h1) h1.insertAdjacentHTML("afterend", `<div class="topic-meta"><span class="pill red">Chapter ${t.n}</span>${t.isNew ? `<span class="pill">New chapter, researched beyond the original notes</span>` : `<span class="pill">From your notes, expanded</span>`}${nProb ? `<span class="pill">${nProb} practice problems</span>` : ""}</div>`);
+    if (h1 && t.part.prep) h1.insertAdjacentHTML("afterend", `<div class="topic-meta"><span class="pill red">Lab Mid Prep</span>${nProb ? `<span class="pill">${nProb} problems</span>` : ""}</div>`);
+    else if (h1) h1.insertAdjacentHTML("afterend", `<div class="topic-meta"><span class="pill red">Chapter ${t.n}</span>${t.isNew ? `<span class="pill">New chapter, researched beyond the original notes</span>` : `<span class="pill">From your notes, expanded</span>`}${nProb ? `<span class="pill">${nProb} practice problems</span>` : ""}</div>`);
     // heading ids + toc
     const used = new Set();
     $$("h2, h3", body).forEach(h => { let id = slugify(h.textContent) || "s"; while (used.has(id)) id += "-x"; used.add(id); h.id = id; });
@@ -135,7 +167,7 @@
     tocSpy();
   }
   // ---------- code cards: Output · Breakdown · Visualise (precomputed traces) ----------
-  const TRACE_V = "12";
+  const TRACE_V = "13";
   const traceCache = new Map();
   const loadTraces = slug => {
     if (!traceCache.has(slug)) traceCache.set(slug, fetch(`traces/${slug}.json?v=${TRACE_V}`).then(r => (r.ok ? r.json() : {})).catch(() => ({})));
@@ -356,7 +388,7 @@
       } else if (btn.dataset.act === "run") {
         let out = box.querySelector(".run-out");
         if (!out) { out = document.createElement("div"); out.className = "run-out"; box.append(out); }
-        Viz.runInline(entry.code, out);
+        Viz.runInline(entry.code, out, entry.stdin || "");
       }
       return;
     }
@@ -473,6 +505,7 @@
     if (!parts.length) { window.onscroll = null; return pageHome(); }
     if (parts[0] === "t" && parts[1]) return pageTopic(parts[1], params.get("s"));
     if (parts[0] === "glossary") return pageGlossary();
+    if (parts[0] === "prep") return pagePrep();
     if (parts[0] === "playground") return pagePlayground();
     return pageNotFound();
   }

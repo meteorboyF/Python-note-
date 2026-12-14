@@ -20,7 +20,7 @@ for f in files:
     src = f.read_text()
     for m in fence.finditer(src):
         flags = m.group(1).split()
-        if "norun" in flags:
+        if "norun" in flags or "bug" in flags:
             continue
         code = m.group(2)
         stdin = next((x[3:].replace(";", "\n").replace("+", " ") + "\n" for x in flags if x.startswith("in:")), "")

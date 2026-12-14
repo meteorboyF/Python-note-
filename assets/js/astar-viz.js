@@ -13,11 +13,12 @@
     const next = what => { if (i >= lines.length) throw new Error(`Input ended early: expected ${what}`); return lines[i++]; };
     const V = parseInt(next("the number of nodes V"), 10);
     if (!(V > 0)) throw new Error("The first line must be the number of nodes V");
-    const coords = {}, adj = {}, order = [];
+    const coords = {}, adj = {}, order = [], hGiven = {};
     for (let k = 0; k < V; k++) {
       const p = next(`node line ${k + 1} of ${V} (id x y)`).split(/\s+/);
       if (p.length < 3 || isNaN(+p[1]) || isNaN(+p[2])) throw new Error(`Bad node line "${p.join(" ")}": expected "id x y"`);
       coords[p[0]] = [+p[1], +p[2]]; adj[p[0]] = []; order.push(p[0]);
+      if (p.length > 3 && !isNaN(+p[3])) hGiven[p[0]] = +p[3];       // optional 4th column: a given h value
     }
     const E = parseInt(next("the number of edges E"), 10);
     if (isNaN(E)) throw new Error("After the nodes comes the number of edges E");
@@ -29,14 +30,14 @@
     }
     const start = next("the start node"), goal = next("the goal node");
     if (!(start in adj) || !(goal in adj)) throw new Error("Start/goal must be one of the nodes");
-    return { coords, adj, order, start, goal };
+    return { coords, adj, order, start, goal, hGiven };
   }
 
   // --------------------------------------------------------- the search
   // Produces one event per expansion so the UI can replay it step by step.
   function search(G, mode, useBest = true) {
     const [gx, gy] = G.coords[G.goal];
-    const euclid = n => Math.hypot(G.coords[n][0] - gx, G.coords[n][1] - gy);
+    const euclid = n => (n in G.hGiven ? G.hGiven[n] : Math.hypot(G.coords[n][0] - gx, G.coords[n][1] - gy));
     const h = mode === "ucs" ? () => 0 : euclid;
     const fOf = (g, hv) => (mode === "greedy" ? hv : g + hv);
     let id = 0;
@@ -136,7 +137,7 @@
     host.innerHTML = `
       <div class="asv-top">
         <div class="asv-in">
-          <label>Graph input <span class="muted">(the assignment's format: V, "id x y" lines, E, "from to cost" lines, start, goal)</span></label>
+          <label>Graph input <span class="muted">(V, "id x y [h]" lines, E, "from to cost" lines, start, goal. The optional 4th number on a node line is a given h; without it h = straight-line distance)</span></label>
           <textarea spellcheck="false" rows="9"></textarea>
           <div class="asv-chips">${Object.keys(SAMPLES).map(k => `<button class="chip" data-sample="${esc(k)}">${esc(k)}</button>`).join("")}</div>
         </div>
@@ -176,7 +177,7 @@
     function renderCheck() {
       const hstar = trueCostToGoal(G);
       const [gx, gy] = G.coords[G.goal];
-      const h = n => (opt("mode").value === "ucs" ? 0 : Math.hypot(G.coords[n][0] - gx, G.coords[n][1] - gy));
+      const h = n => (opt("mode").value === "ucs" ? 0 : n in G.hGiven ? G.hGiven[n] : Math.hypot(G.coords[n][0] - gx, G.coords[n][1] - gy));
       const rows = G.order.map(n => {
         const ok = !(n in hstar) || h(n) <= hstar[n] + 1e-9;
         return `<tr class="${ok ? "" : "bad"}"><td>${esc(n)}</td><td>${fmt(h(n))}</td><td>${n in hstar ? fmt(hstar[n]) : "∞ (can't reach G)"}</td><td>${ok ? "✅" : "❌ overestimates"}</td></tr>`;

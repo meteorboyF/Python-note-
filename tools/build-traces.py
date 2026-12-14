@@ -42,7 +42,7 @@ def blocks(src):
             body.append(lines[i])
             i += 1
         i += 1
-        if lang in ("python", "py") and "norun" not in flags and "local" not in flags:
+        if lang in ("python", "py") and "norun" not in flags and "local" not in flags and "bug" not in flags:
             # marked dedents fences by the opening fence's indentation
             ind = len(m.string) - len(m.string.lstrip())
             text = "\n".join(l[ind:] if l[:ind].strip() == "" else l.lstrip() for l in body)
