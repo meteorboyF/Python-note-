@@ -40,18 +40,30 @@ BACKTRACK(assignment, csp):
 3. **No undo:** after a failed recursive call it must `remove {var = value} from assignment` before trying the next value. Otherwise the old value stays and every later choice is wrong.
 :::end
 
-:::problem medium | Fill in the blanks (AC-3) | pseudocode
+:::problem medium | Fill in the blanks (AC-3, slide version) | pseudocode
 ```text
-queue ← all ______ in the csp
-while queue is not empty:
-    (Xi, Xj) ← remove first arc
-    if REVISE(csp, Xi, Xj):
-        if size of D(______) == 0: return ______
-        for each Xk in neighbours(Xi) − {______}: add (______, ______) to queue
-return true
+function AC-3(csp)
+    queue ← all the ______ in csp
+    while queue is not empty do
+        (Xi, Xj) ← REMOVE-FIRST(queue)
+        if RM-INCONSISTENT-VALUES(______, ______) then
+            for each Xk in NEIGHBORS[______] do
+                add (______, ______) to queue
+
+function RM-INCONSISTENT-VALUES(Xi, Xj)
+    removed ← ______
+    for each x in DOMAIN[Xi] do
+        if no value y in DOMAIN[______] allows (x, y) to satisfy the constraint
+            then delete ______ from DOMAIN[Xi];  removed ← ______
+    return removed
 ```
 :::answer
-`arcs` · `Xi` · `false` · `Xj` · `Xk` · `Xi`
+`arcs` · `Xi`, `Xj` · `Xi` · `Xk`, `Xi` · `false` · `Xj` · `x` · `true`
+:::end
+
+:::problem medium | Why does AC-3 re-add (Xk, Xi) after Xi loses a value? | theory
+:::answer
+Arc (Xk, Xi) was consistent because each value of Xk had a supporting value in Xi. If one of those supports was the value just deleted from Xi, some value of Xk may now have **no support**, so the arc has to be checked again. Arcs pointing *out* of Xi don't need re-checking, because Xi only got smaller.
 :::end
 
 ## Short theory questions

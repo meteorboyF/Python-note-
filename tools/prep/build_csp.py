@@ -169,7 +169,7 @@ def ac3_trace(csp, title_assign=None):
         doms[xi] = [x for x in doms[xi] if x not in rem]
         added = []
         if rem and doms[xi]:
-            added = [(xk, xi) for xk in csp.nb[xi] if xk != xj]
+            added = [(xk, xi) for xk in csp.nb[xi]]                 # slide 37: every neighbour of Xi
             added = [a for a in added if a not in queue]
             queue += added
         rows.append(f"| {k} | ({xi}, {xj}) | {', '.join(map(str, rem)) or '–'} | {{{', '.join(map(str, doms[xi]))}}} | {', '.join(f'({a}, {b})' for a, b in added) or '–'} |")
@@ -243,6 +243,26 @@ if __name__ == "__main__":
          "Solve 4-Queens with forward checking, variables in order Q1, Q2, Q3, Q4, rows tried in increasing order. Show the domains after each step.",
          queens_csp(4), dict(inference="fc"), None, "hard"),
     ]
+    # slide 28: forward checking table for a GIVEN sequence of assignments
+    order = ["WA", "NT", "Q", "NSW", "V", "SA", "T"]
+    c = CSP(order, "RGB", AUS_E)
+    doms = {v: list("RGB") for v in order}
+    rows = ["| | " + " | ".join(order) + " |", "|---|" + "---|" * len(order), "| Domains | " + " | ".join("".join(doms[v]) for v in order) + " |"]
+    assigned, wipe = {}, None
+    for var, val in (("WA", "R"), ("Q", "G"), ("V", "B")):
+        assigned[var] = val
+        doms[var] = [val]
+        for n in c.nb[var]:
+            if n not in assigned:
+                doms[n] = [x for x in doms[n] if x != val]
+                if not doms[n] and not wipe:
+                    wipe = (n, var)
+        rows.append(f"| After {var} = {val} | " + " | ".join((f"**({doms[v][0]})**" if v in assigned else ("".join(doms[v]) or "∅ 💥")) for v in order) + " |")
+    parts.append(":::problem basic | Slide 28 · Forward checking table (WA = R, then Q = G, then V = B) | forward checking\n"
+                 "This is the exact example from your slides. Fill in the table of remaining domains after each assignment, then say what forward checking does next.\n"
+                 ":::sim\nAfter each assignment, cross the assigned colour off every **unassigned neighbour**:\n\n" + "\n".join(rows) +
+                 f"\n\n- After WA = R: NT and SA lose R.\n- After Q = G: NT, SA and NSW lose G, so NT = {{B}} and SA = {{B}}. (They're neighbours and can't both be blue, but FC doesn't notice. AC-3 would, see simulation 8.)\n"
+                 f"- After V = B: SA and NSW lose B, so **{wipe[0]}'s domain is empty**. Forward checking stops here and **backtracks** (undo V = B and try V's next value), without assigning anything else.\n:::end\n")
     for k, (t, intro, q, c, o, w, lvl) in enumerate(specs, 1):
         md, rows = sim(k, t, intro, q, c, o, w, lvl)
         parts.append(md)
@@ -253,7 +273,7 @@ if __name__ == "__main__":
     lt = lambda a, b, x, y: (x < y) if (a, b) in (("X", "Y"), ("Y", "Z")) else (x > y)
     num = CSP(["X", "Y", "Z"], [1, 2, 3], [("X", "Y"), ("Y", "Z")], lt)
     tab, d = ac3_trace(num)
-    parts.append(":::problem medium | Simulation 7 · AC-3 on a numeric CSP | AC-3\nVariables X, Y, Z with domains {1, 2, 3}. Constraints: **X < Y** and **Y < Z**.\n\n**Question:** Run AC-3. Start with the queue of all arcs (X, Y), (Y, X), (Y, Z), (Z, Y) and show every arc processed and every value removed.\n\nRemember: processing arc (Xi, Xj) removes values of **Xi** that have **no supporting value** in Xj. If Xi's domain changed, add back every arc (Xk, Xi) with k ≠ j.\n:::sim\n" + tab + f"\n\n**Result:** " + ", ".join(f"{v} = {{{', '.join(map(str, d[v]))}}}" for v in num.vars) + ". Every domain is a single value, so AC-3 alone solved it: X = 1, Y = 2, Z = 3.\n:::end\n")
+    parts.append(":::problem medium | Simulation 7 · AC-3 on a numeric CSP | AC-3\nVariables X, Y, Z with domains {1, 2, 3}. Constraints: **X < Y** and **Y < Z**.\n\n**Question:** Run AC-3. Start with the queue of all arcs (X, Y), (Y, X), (Y, Z), (Z, Y) and show every arc processed and every value removed.\n\nRemember (slide 37): processing arc (Xi, Xj) removes the values of **Xi** that have **no supporting value** in Xj. If Xi lost a value, add the arc (Xk, Xi) for every neighbour Xk of Xi (arcs already waiting in the queue aren't added twice).\n:::sim\n" + tab + f"\n\n**Result:** " + ", ".join(f"{v} = {{{', '.join(map(str, d[v]))}}}" for v in num.vars) + ". Every domain is a single value, so AC-3 alone solved it: X = 1, Y = 2, Z = 3.\n:::end\n")
 
     a3 = CSP(AUS_V, {**{v: list("RGB") for v in AUS_V}, "WA": ["R"], "Q": ["G"]}, AUS_E)
     tab, d = ac3_trace(a3)

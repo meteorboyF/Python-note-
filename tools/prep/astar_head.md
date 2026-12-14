@@ -4,51 +4,55 @@ What the exam can ask about A*: **write the pseudocode**, **simulate it on a gra
 
 ## 1. The pseudocode to memorise
 
-This is your course's version (the one from Offline 01). Learn it line by line:
+Your Lab 3 slide gives a 36-line version (OPEN set, CLOSED set, `parent` array, and a separate ReconstructPath procedure). Here is the **same algorithm in 18 short lines**. Every step of the slide is still there, so this is the one to write in the exam:
 
 ```text
 A*(start, goal):
-    minQ ← empty min priority queue ordered by f
-    g ← 0
-    h ← heuristic(start)
-    f ← g + h
-    insert State(start, g, f, parent = None) into minQ
-    while minQ is not empty:
-        curr ← extract_min(minQ)                 # smallest f
-        if curr.node == goal:
-            print the path (follow parent links back) and curr.g
-            return
-        for each neighbour M of curr.node:
-            g ← curr.g + cost(curr.node, M)
-            h ← heuristic(M)
-            f ← g + h
-            insert State(M, g, f, parent = curr) into minQ
-    return failure                               # no path
+    OPEN ← {start};  CLOSED ← ∅
+    g(start) ← 0;  f(start) ← h(start);  parent(start) ← null
+    while OPEN ≠ ∅:
+        cur ← node in OPEN with the lowest f
+        if cur = goal: return PATH(cur)
+        move cur from OPEN to CLOSED
+        for each neighbour n of cur:
+            if n ∈ CLOSED or n is an obstacle: continue
+            t ← g(cur) + cost(cur, n)
+            if n ∉ OPEN or t < g(n):
+                parent(n) ← cur;  g(n) ← t;  f(n) ← t + h(n)
+                add n to OPEN (if it isn't already there)
+    return "No path found"
+
+PATH(cur):
+    path ← []
+    while cur ≠ null:  put cur at the front of path;  cur ← parent(cur)
+    return path
 ```
 
-The standard textbook version keeps an **explored (closed) set**, so each node is expanded at most once:
+How it maps onto the slide's 36 lines:
 
-```text
-A*-GRAPH-SEARCH(start, goal):
-    frontier ← priority queue with start, f = h(start)
-    explored ← empty set
-    loop:
-        if frontier is empty: return failure
-        n ← pop the lowest-f node from frontier
-        if n is goal: return solution(n)
-        add n to explored
-        for each child m of n:
-            g(m) ← g(n) + c(n, m)
-            if m is not in explored and not in frontier:      insert m with f = g(m) + h(m)
-            else if m is in frontier with a higher g:         replace it with this cheaper one
-```
+| Slide lines | Short version | What it does |
+|---|---|---|
+| 1–5 | lines 2–3 | OPEN = {start}, CLOSED = ∅, g(start) = 0, f(start) = h(start), parent(start) = null |
+| 6–7 | lines 4–5 | loop while OPEN isn't empty, and pick the lowest f |
+| 8–10 | line 6 | goal test **when the node is selected** |
+| 11–12 | line 7 | remove from OPEN, add to CLOSED |
+| 13–16 | lines 8–9 | skip neighbours that are CLOSED or obstacles |
+| 17 | line 10 | tentative g |
+| 18–25 | lines 11–13 | new node **or a cheaper path** → set parent, g, f and put it in OPEN |
+| 28 | line 14 | OPEN empty → no path |
+| 29–36 | lines 16–19 | ReconstructPath: follow the parents back, prepending each node |
 
-:::tip The 5 things markers look for in your pseudocode
-1. A **priority queue ordered by f = g + h**.
-2. The start state has **g = 0** and **f = h(start)**.
-3. **Pop the smallest f**.
-4. The **goal test happens when a node is popped**, not when it's pushed.
-5. Each child gets **g = parent's g + edge cost** and **f = g + h(child)**, and remembers its **parent** so the path can be rebuilt.
+:::tip The 6 things markers look for
+1. **OPEN** (to explore) and **CLOSED** (already expanded) sets.
+2. Start: **g = 0, f = h(start)**, parent = null.
+3. Pick the node in OPEN with the **lowest f**.
+4. **Goal test when a node is selected** (not when it's added).
+5. Each neighbour gets **tentative g = g(cur) + cost**. If it's new or cheaper, **update parent, g and f = g + h**.
+6. **Rebuild the path** by following parents back from the goal.
+:::
+
+:::note Your Offline 01 version is different
+The assignment's pseudocode has **no CLOSED set**: it pushes a new state for **every** neighbour, and each state carries its own parent. The idea is the same (pop the lowest f, goal test on pop). Write the **lab version above** if the question is about the lab slide or doesn't say. Simulation 5 shows a graph where the two versions give different answers.
 :::
 
 ## 2. Definitions in one table
@@ -58,7 +62,8 @@ A*-GRAPH-SEARCH(start, goal):
 | g(n) | Actual cost of the path from the start to n. |
 | h(n) | Estimated cost from n to the goal (the heuristic). |
 | f(n) | g(n) + h(n): the estimated cost of the cheapest solution through n. |
-| Fringe / frontier / open list | The states waiting to be expanded (the priority queue). |
+| OPEN set (fringe / frontier) | Nodes discovered but not yet expanded. |
+| CLOSED set | Nodes already expanded. They're never expanded again. |
 | Expand | Pop a state and generate its children. |
 | Admissible | h(n) ≤ h\*(n) for every n: it **never overestimates**. ⇒ A* (tree search) is optimal. |
 | Consistent (monotone) | h(n) ≤ c(n, m) + h(m) for every edge, and h(goal) = 0. ⇒ A* with an explored set is optimal. Consistent ⇒ admissible. |
@@ -69,17 +74,18 @@ A*-GRAPH-SEARCH(start, goal):
 
 ## 3. How to lay out a simulation answer
 
-Write one row per **pop**. In each row list **every** state in the fringe with its g + h = f, sorted by f, and mark the one you'll pop next. Keep the path with each state (a subscript like C<sub>SAC</sub> is enough) so you can read the final path off the goal state.
+Write one row per **step**. Show which node is chosen (lowest f in OPEN), what happens to each neighbour, and then OPEN and CLOSED. For each node in OPEN, write **g + h = f** and its **parent**: you'll read the final path off the parents.
 
-| Step | Pop | Fringe after the step |
-|---|---|---|
-| 0 | – | S 0+7=7 |
-| 1 | S (f=7) | A<sub>SA</sub> 1+6=7, B<sub>SB</sub> 4+2=6 → sorted: **B 6**, A 7 |
-| … | … | … |
+| Step | current | Neighbours | OPEN after: node: g + h = f (parent) | CLOSED |
+|---|---|---|---|---|
+| 0 | – | – | S: 0+5=5 (–) | ∅ |
+| 1 | S (f=5) | A: g=1, f=5 (add); B: g=4, f=6 (add) | A: 1+4=5 (S) · B: 4+2=6 (S) | S |
+| … | … | … | … | … |
 
 :::trap Points students lose
-- Stopping when the goal is **pushed**: you must keep going until it's **popped**.
-- Forgetting a state is still in the fringe: a state stays until it's popped.
+- Stopping when the goal is **added to OPEN**: you must keep going until it's **selected** (lowest f).
+- Forgetting to **update** a node already in OPEN when a cheaper g is found (change its g, f **and parent**).
+- Expanding a node that's already in **CLOSED**: skip it.
 - Adding h twice: g accumulates **edge costs only**; h is added fresh for each state.
 - Not stating the **tie-break rule** you used (say "alphabetical" if the question doesn't give one).
 - Giving the path without its **cost**.

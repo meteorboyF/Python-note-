@@ -9,48 +9,52 @@ See section 1. A full-mark answer has a priority queue by f, the start state wit
 :::problem medium | Find the 4 errors in this pseudocode | pseudocode, error finding
 ```text
 A*(start, goal):
-    Q ← empty FIFO queue
-    insert State(start, g = 0, f = 0) into Q
-    while Q is not empty:
-        curr ← extract_min(Q)
-        for each neighbour M of curr.node:
-            if M == goal: print path; return
-            g ← cost(curr.node, M)
-            f ← g + h(M)
-            insert State(M, g, f, parent = curr) into Q
+    OPEN ← {start};  CLOSED ← ∅
+    g(start) ← 0;  f(start) ← 0
+    while OPEN ≠ ∅:
+        cur ← node in OPEN with the highest f
+        move cur from OPEN to CLOSED
+        for each neighbour n of cur:
+            if n = goal: return PATH(n)
+            t ← cost(cur, n)
+            if n ∉ OPEN or t < g(n):
+                parent(n) ← cur;  g(n) ← t;  f(n) ← t + h(n);  add n to OPEN
 ```
 :::answer
-1. **Line 2:** a FIFO queue gives BFS. A* needs a **min priority queue ordered by f**.
-2. **Line 3:** the start's f must be **g + h(start) = h(start)**, not 0.
-3. **Line 7:** the goal test is done when a child is **pushed**. It must happen when a state is **popped** (`if curr.node == goal` right after `extract_min`), or a cheaper path may be missed.
-4. **Line 8:** g must **accumulate**: `g ← curr.g + cost(curr.node, M)`.
+1. **Line 3:** f(start) must be **h(start)** (g = 0, so f = 0 + h). Parent(start) ← null is missing too.
+2. **Line 5:** choose the **lowest** f, not the highest.
+3. **Line 8:** the goal test is done when a neighbour is *seen*. It must happen when `cur` is **selected** (`if cur = goal: return PATH(cur)` before moving it to CLOSED), or a cheaper path can be missed. The `if n ∈ CLOSED: continue` check is also missing.
+4. **Line 9:** g must **accumulate**: `t ← g(cur) + cost(cur, n)`.
 :::end
 
 :::problem medium | Fill in the blanks | pseudocode
 ```text
-while minQ is not empty:
-    curr ← ______(minQ)
-    if ______ == goal: print path and ______; return
-    for each neighbour M of curr.node:
-        g ← ______ + cost(curr.node, M)
-        f ← ______
-        insert State(M, g, f, parent = ______) into minQ
+while OPEN ≠ ∅:
+    cur ← node in OPEN with the ______ f
+    if cur = goal: return ______(cur)
+    move cur from ______ to ______
+    for each neighbour n of cur:
+        if n ∈ ______: continue
+        t ← ______ + cost(cur, n)
+        if n ∉ OPEN or t < ______:
+            parent(n) ← ______;  g(n) ← t;  f(n) ← ______
 ```
 :::answer
-`extract_min` · `curr.node` · `curr.g` · `curr.g` · `g + heuristic(M)` · `curr`
+`lowest` · `PATH` · `OPEN` · `CLOSED` · `CLOSED` · `g(cur)` · `g(n)` · `cur` · `t + h(n)`
 :::end
 
-:::problem hard | Turn A* into UCS and into Greedy | pseudocode
+:::problem hard | Turn A* into UCS (Dijkstra) and into Greedy | pseudocode
 Which single line of the pseudocode changes to get Uniform Cost Search, and which to get Greedy best-first search?
 :::answer
-Only the **f line** changes. UCS: `f ← g` (h = 0). Greedy: `f ← h(M)` (ignore g). Everything else, including the priority queue and the goal test on pop, stays the same.
+Only the **f line** changes. UCS / Dijkstra: `f(n) ← g(n)` (h = 0, as on the slide "A* is Dijkstra's algorithm with a heuristic"). Greedy: `f(n) ← h(n)` (ignore g). Everything else, including the goal test on selection, stays the same.
 :::end
 
 ## Short theory questions (2–3 marks each)
 
+
 :::problem basic | Why is the goal tested when it's popped, not when it's pushed? | theory
 :::answer
-When the goal is pushed there may still be a state in the fringe with a smaller f that leads to a cheaper path. Only when the goal has the **smallest f in the fringe** (with an admissible h) is no cheaper path possible. Example: in simulation 2, G is pushed first via A with f = 11, but the cheaper path through B is found later.
+When the goal is first added to OPEN there may still be a node in OPEN with a smaller f that leads to a cheaper path. Only when the goal has the **lowest f in OPEN** (with an admissible h) is no cheaper path possible. Example: in simulation 2, G enters OPEN via A with g = 11, and is later updated to g = 6 through D before it's selected.
 :::end
 
 :::problem basic | What does it mean for h to be admissible? Give an example. | theory

@@ -29,33 +29,76 @@ A CSP has three parts:
 | Cryptarithmetic (TWO + TWO = FOUR) | T, W, O, F, U, R and carries C₁, C₂, C₃ | digits 0 … 9 (carries 0/1) | Alldiff(T, W, O, F, U, R); O + O = R + 10·C₁; C₁ + W + W = U + 10·C₂; C₂ + T + T = O + 10·C₃; C₃ = F; T, F ≠ 0 |
 | Exam timetable | each exam | time slots | exams sharing a student get different slots |
 
-## 2. Backtracking search: the pseudocode to memorise
+## 2. The two algorithms on your slides (and which to study)
+
+Your lecture has exactly two pseudocodes: **Recursive Backtracking** (slide 18) and **AC-3** (slide 37). They do different jobs, so **study both**. Backtracking is the one to know best.
+
+| | **Backtracking search** | **AC-3 (arc consistency)** |
+|---|---|---|
+| What it is | The **search** algorithm that actually finds a solution | A **constraint propagation** (pre-processing / pruning) algorithm |
+| What it returns | A complete, consistent assignment, or failure | Smaller domains (or an empty domain, meaning no solution) |
+| Can it solve the CSP alone? | **Yes** | Usually **no**: it only shrinks domains (simulation 7 is a lucky exception) |
+| How the two fit together | MRV / degree / LCV decide its order; forward checking or AC-3 run inside it | Run before the search, or after every assignment (MAC) |
+| Likely exam questions | write the pseudocode; simulate on a map (with MRV, degree, LCV, forward checking tables like slide 28) | write the pseudocode; run it on a small CSP; "why is it better than forward checking?" |
+| Priority | ⭐⭐⭐ learn it word for word | ⭐⭐ learn it, and be able to trace a few arcs |
+
+:::boss How to split your time
+1. **Backtracking pseudocode:** memorise it. It's short (below).
+2. **Simulation with forward checking:** practise the domain table exactly like slide 28 (rows "After WA", "After Q", …). That's the most likely simulation question.
+3. **MRV, degree, LCV:** one-line definitions plus the slide examples (MRV picks NT after WA; degree picks SA first; LCV prefers Q = red because it leaves SA one value).
+4. **AC-3:** memorise the pseudocode, and understand "for every x of X there's some allowed y". Practise simulations 7 and 8.
+:::
+
+### Backtracking search (slide 18, word for word)
 
 ```text
-BACKTRACKING-SEARCH(csp):
-    return BACKTRACK({}, csp)
+function BACKTRACKING-SEARCH(csp) returns a solution, or failure
+    return RECURSIVE-BACKTRACKING({}, csp)
 
-BACKTRACK(assignment, csp):
-    if assignment is complete: return assignment
-    var ← SELECT-UNASSIGNED-VARIABLE(csp, assignment)          # e.g. MRV
-    for each value in ORDER-DOMAIN-VALUES(var, assignment, csp):   # e.g. LCV
-        if value is consistent with assignment:
+function RECURSIVE-BACKTRACKING(assignment, csp) returns a solution, or failure
+    if assignment is complete then return assignment
+    var ← SELECT-UNASSIGNED-VARIABLE(Variables[csp], assignment, csp)
+    for each value in ORDER-DOMAIN-VALUES(var, assignment, csp) do
+        if value is consistent with assignment according to Constraints[csp] then
             add {var = value} to assignment
-            inferences ← INFERENCE(csp, var, value)            # e.g. forward checking / AC-3
-            if inferences ≠ failure:
-                add inferences to assignment
-                result ← BACKTRACK(assignment, csp)
-                if result ≠ failure: return result
-            remove {var = value} and inferences from assignment
-    return failure                                            # → the caller tries its next value
+            result ← RECURSIVE-BACKTRACKING(assignment, csp)
+            if result ≠ failure then return result
+            remove {var = value} from assignment
+    return failure
 ```
 
-It's **depth-first search** that assigns **one variable per level**, checks constraints **as soon as a value is assigned**, and **undoes** the last choice when it gets stuck.
+The 7 lines inside the function are what you must not miss: the **base case**, **select a variable**, **loop over its values**, the **consistency check**, **assign**, **recurse and return on success**, and **remove (the backtrack)**. Then `return failure`.
 
-:::tip What the three hooks do
-- **SELECT-UNASSIGNED-VARIABLE:** *which variable next?* → MRV, ties broken by degree.
-- **ORDER-DOMAIN-VALUES:** *which value first?* → LCV.
-- **INFERENCE:** *what can we cross out now?* → forward checking or AC-3 (MAC).
+- SELECT-UNASSIGNED-VARIABLE is where **MRV / degree** plug in.
+- ORDER-DOMAIN-VALUES is where **LCV** plugs in.
+- With **forward checking**, after `add {var = value}` you cross that value off the neighbours' domains, and if one becomes empty you `remove` and try the next value straight away.
+
+### AC-3 (slide 37, word for word)
+
+```text
+function AC-3(csp) returns the CSP, possibly with reduced domains
+    queue ← all the arcs in csp
+    while queue is not empty do
+        (Xi, Xj) ← REMOVE-FIRST(queue)
+        if RM-INCONSISTENT-VALUES(Xi, Xj) then
+            for each Xk in NEIGHBORS[Xi] do
+                add (Xk, Xi) to queue
+
+function RM-INCONSISTENT-VALUES(Xi, Xj) returns true iff a value was removed
+    removed ← false
+    for each x in DOMAIN[Xi] do
+        if no value y in DOMAIN[Xj] allows (x, y) to satisfy constraint(Xi, Xj)
+            then delete x from DOMAIN[Xi];  removed ← true
+    return removed
+```
+
+- **Arc (Xi, Xj) is consistent** if for **every** x in Xi there is **some** allowed y in Xj. RM-INCONSISTENT-VALUES deletes the x's with no partner.
+- If **Xi lost a value**, every arc **pointing into Xi**, (Xk, Xi), must be re-checked, because Xk's values might have relied on the deleted x.
+- If any domain becomes **empty**, the CSP has **no solution** (with the current assignments).
+- Complexity: **O(c · d³)**: checking one arc is O(d²), and each arc can be re-added at most d times.
+
+:::note Other versions you may see
+The newer textbook edition calls RM-INCONSISTENT-VALUES **REVISE**, returns **false as soon as a domain is empty**, skips re-adding (Xj, Xi), and adds an **INFERENCE** step to backtracking. They're the same ideas. In the exam, write the **slide versions above**.
 :::
 
 ## 3. The heuristics
@@ -70,44 +113,13 @@ It's **depth-first search** that assigns **one variable per level**, checks cons
 **Variables: fail first** (MRV, so dead ends show up early). **Values: fail last** (LCV, so we're most likely to succeed). We have to assign every variable anyway, but we only need *one* value that works.
 :::
 
-## 4. Inference: forward checking and arc consistency
+## 4. Forward checking vs arc consistency
 
-**Forward checking (FC):** after assigning `X = v`, delete from every **unassigned neighbour** Y's domain the values that conflict with `v`. If some domain becomes **empty**, this assignment fails at once: undo it.
+**Forward checking** (slides 25–28): after assigning X = v, remove v (and any other conflicting value) from the domains of X's **unassigned neighbours**. If a domain becomes **empty**, stop and backtrack immediately.
 
-```text
-FORWARD-CHECK(csp, X, v):
-    for each unassigned neighbour Y of X:
-        for each value w in D(Y):
-            if (X = v, Y = w) breaks a constraint: remove w from D(Y)
-        if D(Y) is empty: return failure
-    return success
-```
+**Arc consistency** (slides 30–36): check **every** arc, including arcs between two unassigned variables, and keep propagating until nothing changes.
 
-**Arc consistency:** the arc (Xᵢ, Xⱼ) is consistent if **every** value of Xᵢ has **some** value in Xⱼ that satisfies the constraint (a "support").
-
-```text
-AC-3(csp):
-    queue ← all arcs (Xi, Xj) in csp
-    while queue is not empty:
-        (Xi, Xj) ← remove the first arc from queue
-        if REVISE(csp, Xi, Xj):
-            if D(Xi) is empty: return false                 # inconsistency found
-            for each Xk in neighbours(Xi) − {Xj}:
-                add (Xk, Xi) to queue
-    return true
-
-REVISE(csp, Xi, Xj):
-    revised ← false
-    for each x in D(Xi):
-        if no value y in D(Xj) satisfies the constraint between Xi = x and Xj = y:
-            delete x from D(Xi)
-            revised ← true
-    return revised
-```
-
-- AC-3's complexity is **O(c·d³)**: c arcs, each added back at most d times, and REVISE costs O(d²).
-- **MAC** (maintaining arc consistency) runs AC-3 after **every** assignment, starting with the arcs (Y, X) for X's unassigned neighbours Y. It detects more failures than forward checking.
-- **FC vs AC-3:** forward checking only looks one step ahead (from the variable just assigned to its neighbours). AC-3 keeps propagating: a change to Y's domain is passed on to Y's neighbours, and so on. Simulation 8 shows a failure that FC misses.
+The slides' example: after **WA = R** and **Q = G**, forward checking leaves NT = {B} and SA = {B}. Neither is empty, so FC carries on, but NT and SA are neighbours and **can't both be blue**. AC-3 checks the arc (SA, NT), deletes B, and SA becomes empty: failure is detected **earlier** (simulation 8).
 
 ## 5. Try it: the CSP simulator
 

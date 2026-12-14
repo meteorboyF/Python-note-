@@ -87,6 +87,57 @@ def search(G, mode="astar", closed=False):
     return events, None, expanded
 
 
+def lab_search(G):
+    """The Lab 3 pseudocode exactly: OPEN/CLOSED sets, pick lowest f (ties alphabetical),
+    goal test on selection, skip CLOSED neighbours, update g/f/parent when a cheaper path is found."""
+    h = {n: v[2] for n, v in G["nodes"].items()}
+    adj = {n: [] for n in G["nodes"]}
+    for a, b, c in G["edges"]:
+        adj[a].append((b, c))
+    s = G["start"]
+    O, C = {s}, []
+    g, f, parent = {s: 0}, {s: h[s]}, {s: None}
+    steps = []
+    path = lambda n: (path(parent[n]) if parent[n] else []) + [n]
+    while O:
+        cur = min(O, key=lambda n: (f[n], n))
+        if cur == G["goal"]:
+            steps.append(dict(cur=cur, goal=True, O=sorted(O - {cur}, key=lambda n: (f[n], n)), C=list(C), g=dict(g), f=dict(f), parent=dict(parent)))
+            return steps, (path(cur), g[cur])
+        O.discard(cur)
+        C.append(cur)
+        notes = []
+        for n, c in adj[cur]:
+            if n in C:
+                notes.append(f"{n} is CLOSED: skip")
+                continue
+            t = g[cur] + c
+            if n not in O or t < g[n]:
+                old = (g[n], parent[n]) if n in O else None
+                parent[n], g[n], f[n] = cur, t, t + h[n]
+                O.add(n)
+                notes.append(f"{n}: g = {fmt(g[cur])}+{fmt(c)} = {fmt(t)}, f = {fmt(f[n])}" + (f" (cheaper than {fmt(old[0])} via {old[1]}: **update**)" if old else " (new: add to OPEN)"))
+            else:
+                notes.append(f"{n}: {fmt(g[cur])}+{fmt(c)} = {fmt(t)} ≥ g({n}) = {fmt(g[n])}: no change")
+        steps.append(dict(cur=cur, notes=notes, O=sorted(O, key=lambda n: (f[n], n)), C=list(C), g=dict(g), f=dict(f), parent=dict(parent)))
+    return steps, None
+
+
+def lab_table(G, steps):
+    h = {n: v[2] for n, v in G["nodes"].items()}
+    rows = ["| Step | current (lowest f in OPEN) | Neighbours examined | OPEN after: node: g + h = f (parent) | CLOSED |", "|---|---|---|---|---|"]
+    s0 = G["start"]
+    rows.append(f"| 0 | – | – | {s0}: 0+{fmt(h[s0])}={fmt(h[s0])} (–) | ∅ |")
+    for k, st in enumerate(steps, 1):
+        cur = st["cur"]
+        op = " · ".join(f"{n}: {fmt(st['g'][n])}+{fmt(h[n])}={fmt(st['f'][n])} ({st['parent'][n]})" for n in st["O"]) or "∅"
+        if st.get("goal"):
+            rows.append(f"| {k} | **{cur}** (f={fmt(st['f'][cur])}) | 🏁 current = goal: **stop** and rebuild the path | {op} | {', '.join(st['C'])} |")
+        else:
+            rows.append(f"| {k} | **{cur}** (f={fmt(st['f'][cur])}) | {'; '.join(st['notes']) or 'no neighbours'} | {op} | {', '.join(st['C'])} |")
+    return "\n".join(rows)
+
+
 def true_costs(G):
     rev = {n: [] for n in G["nodes"]}
     for a, b, c in G["edges"]:
@@ -152,31 +203,30 @@ def problem(k, G):
     out = [f":::problem {'basic' if k <= 2 else 'medium' if k <= 5 else 'hard'} | Simulation {k} · {G['name']} | A* simulation", G["note"] + "\n"]
     out.append(f"Directed edges (from → to: cost): " + ", ".join(f"{a}→{b}: {c}" for a, b, c in G["edges"]) + "\n")
     out.append("| node | " + " | ".join(G["nodes"]) + " |\n|---|" + "---|" * len(G["nodes"]) + "\n| h | " + " | ".join(fmt(v[2]) for v in G["nodes"].values()) + " |\n")
-    out.append(f"**Question:** Simulate A* from **{G['start']}** to **{G['goal']}**. Show the fringe (open list) after every expansion, the expanded order, the final path and its cost. Ties: smaller f first, then **alphabetical** order. Then say whether h is admissible and consistent, and whether the answer is optimal.\n")
-    out.append("Write your own table (Step · Pop · Fringe) on paper, then open the answer and compare it row by row. The visualiser below the card replays it step by step.")
+    out.append(f"**Question:** Simulate A* from **{G['start']}** to **{G['goal']}**. Show OPEN and CLOSED after every step (with g, h, f and the parent of each node), the final path and its cost. Ties: smaller f first, then **alphabetical** order. Then say whether h is admissible and consistent, and whether the answer is optimal.\n")
+    out.append("Write your own table (Step · current · OPEN · CLOSED) on paper, then open the answer and compare it row by row. The visualiser below the card replays it (tick *skip worse duplicates* to match the CLOSED-set behaviour).")
     out.append(":::sim")
-    out.append("**A\\* exactly as in the course pseudocode** (push every neighbour, goal test when popped). Subscripts show each state's path.\n")
-    out.append(trace_table(G, ev))
+    lsteps, lres = lab_search(G)
+    out.append("**A\\* exactly as in the Lab 3 pseudocode** (OPEN / CLOSED sets; a cheaper path to a node in OPEN updates its g, f and parent).\n")
+    out.append(lab_table(G, lsteps))
     out.append("")
-    if res:
-        out.append(f"**Path: {' → '.join(res[0])}, cost {fmt(res[1])}.** Expanded order: {', '.join(expd)}.\n")
+    if lres:
+        out.append(f"**Path (follow the parents back from {G['goal']}): {' → '.join(lres[0])}, cost {fmt(lres[1])}.**\n")
     out.append("**Check the heuristic** (h\\* = the true cheapest cost to the goal):\n")
     out.append("| node | " + " | ".join(G["nodes"]) + " |\n|---|" + "---|" * len(G["nodes"]))
     out.append("| h | " + " | ".join(fmt(h[n]) for n in G["nodes"]) + " |")
     out.append("| h\\* | " + " | ".join(fmt(hstar[n]) if n in hstar else "∞" for n in G["nodes"]) + " |\n")
     out.append(("- ❌ **Not admissible:** h overestimates at " + ", ".join(f"{n} ({fmt(h[n])} > {fmt(hstar[n])})" for n in over) + ".") if over else "- ✅ **Admissible:** h(n) ≤ h\\*(n) for every node.")
     out.append(("- ❌ **Not consistent:** h(n) > cost + h(m) on " + ", ".join(incons) + ".") if incons else "- ✅ **Consistent:** h(n) ≤ c(n, m) + h(m) on every edge.")
-    if res and opt:
-        if abs(res[1] - opt[1]) < 1e-9:
+    if lres and opt:
+        if abs(lres[1] - opt[1]) < 1e-9:
             out.append(f"- ✅ **Optimal:** the cheapest path costs {fmt(opt[1])}, the same as A*'s answer.")
         else:
-            out.append(f"- ❌ **Not optimal:** the cheapest path is {' → '.join(opt[0])} with cost {fmt(opt[1])}, but A* returned cost {fmt(res[1])}, because the heuristic is not admissible.")
-    if resc and (resc != res or expc != expd):
-        out.append("\n**With an explored (closed) set** (graph-search A*: a node is expanded at most once):\n")
-        out.append(trace_table(G, evc))
-        out.append(f"\nPath: {' → '.join(resc[0])}, cost {fmt(resc[1])}." + (" ⚠️ Different from the tree version: with an **inconsistent** heuristic, the closed set can block a cheaper path that is found later." if resc[1] != res[1] else " Same answer, with fewer expansions."))
-    elif resc:
-        out.append("\n*With an explored (closed) set the answer and the expansions are the same here.*")
+            why = "the heuristic is not admissible" if over else "the heuristic is not consistent, and a node in CLOSED is never re-opened"
+            out.append(f"- ❌ **Not optimal:** the cheapest path is {' → '.join(opt[0])} with cost {fmt(opt[1])}, but A* returned cost {fmt(lres[1])}, because {why}.")
+    if res:
+        same = lres and res[1] == lres[1] and res[0] == lres[0]
+        out.append(f"\n<details><summary>The Offline 01 version (no CLOSED set, push every neighbour) on this graph</summary>\n\n{trace_table(G, ev)}\n\nPath: {' → '.join(res[0])}, cost {fmt(res[1])}. " + ("Same answer as the lab version." if same else "⚠️ **Different** from the lab version: without a CLOSED set, the cheaper path to an already-expanded node is still explored.") + "\n</details>")
     out.append(":::end\n")
     out.append(f":::widget astar-graph\n{graph_input(G)}\n:::\n")
     return "\n".join(out)
